@@ -6,12 +6,12 @@
 #
 #   seed-images.sh <dir> <lab> [<lab> ...]
 #
-# Saves, under the registry name in ARM64_REGISTRY (default labtainers-arm64), every image of the
+# Saves, under the registry name in ARM64_REGISTRY (default ssdollahite), every image of the
 # named labs, the labtainer.* base images they derive from, and labtainer.grader if present.
 #
 set -euo pipefail
 DIR="${1:?output directory}"; shift
-REG="${ARM64_REGISTRY:-labtainers-arm64}"
+REG="${ARM64_REGISTRY:-ssdollahite}"
 mkdir -p "$DIR"
 imgs=()
 for lab in "$@"; do

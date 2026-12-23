@@ -18,7 +18,7 @@
 #   SEED_DIR  directory of "docker save" tar files of arm64 images, loaded into Docker at
 #             first boot (default $WORK/seed; may be empty or absent).  See seed-images.sh
 #   ARM64_REGISTRY  value of ARM64_REGISTRY in the appliance's labtainer.config
-#             (default labtainers-arm64; see docs/arm64/README.md)
+#             (default ssdollahite; see docs/arm64/README.md)
 #   NBD       nbd device used to mount the disk       (default /dev/nbd2)
 #
 set -euo pipefail
@@ -29,7 +29,7 @@ WORK="${WORK:-$HOME/labtainer-arm64-appliance}"; OUT="${OUT:-$WORK/out}"
 NAME="${NAME:-labtainer-arm64}"
 DISK_GB="${DISK_GB:-60}"; MEM_MB="${MEM_MB:-8192}"; CPUS="${CPUS:-4}"
 SEED_DIR="${SEED_DIR:-$WORK/seed}"
-ARM64_REGISTRY="${ARM64_REGISTRY:-labtainers-arm64}"
+ARM64_REGISTRY="${ARM64_REGISTRY:-ssdollahite}"
 NBD="${NBD:-/dev/nbd2}"
 IMG_URL="${IMG_URL:-https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-arm64.img}"
 PAY="$WORK/payload"; VM="$WORK/vm"; MNT="$VM/mnt"; DISK="$VM/$NAME.qcow2"

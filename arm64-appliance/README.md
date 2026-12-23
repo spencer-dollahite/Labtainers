@@ -54,6 +54,8 @@ Different, each because the build or arm64 requires it:
 * Firefox is Mozilla's apt package; the Ubuntu package installs a snap, which a chroot cannot do.
 * No update is scheduled at first login and `update-labtainer.sh` must not be run: it installs
   the amd64 release over the arm64-capable tree.
-* `ARM64_REGISTRY` is set, and arm64 images are loaded from `/var/lib/labtainer-seed` at first
-  boot, since none are published.
+* `ARM64_REGISTRY` is set (default `ssdollahite`, the namespace chosen for the arm64 images;
+  none is published there yet).  Images staged with `seed-images.sh` are loaded from
+  `/var/lib/labtainer-seed` at first boot; they must carry that registry name
+  (`docker tag <image> <registry>/<name>`).
 * `dns-add.py` and `pull-all.sh` are not run.
