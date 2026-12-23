@@ -113,6 +113,12 @@ the registry named by `ARM64_REGISTRY`, with the same repository names as on amd
 * one `<lab>.<container>.student` image per container of each lab marked as-is in `LAB-STATUS.md`,
   each carrying the labels `publish.py` sets.
 
+`arm64-images.csv` lists every arm64 image built so far with its size (the sizes include the
+layers an image shares with its base); none is published.  `tools/push-arm64.sh` pushes one image
+and refuses a repository name that already exists.  `labtainer.grader` already exists in the
+`ssdollahite` namespace with other content and only an `arm64` tag, so `gradelab` on arm64 needs
+either a `latest` tag there or another name.
+
 Publishing them instead as arm64 entries of multi-architecture manifests under the existing
 `labtainers/` names would make `ARM64_REGISTRY` unnecessary; that requires the amd64 images to be
 re-pushed as manifest lists and is a decision for the maintainer.
