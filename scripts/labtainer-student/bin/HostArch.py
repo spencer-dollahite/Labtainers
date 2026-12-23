@@ -67,3 +67,19 @@ def capinoutName():
     elif arch == 'arm64':
         return 'capinout.aarch64'
     return 'capinout.%s' % arch
+
+def x86OnlyReason(labname, config_dir='../../config'):
+    ''' If the lab is listed in config/x86-only-labs.txt, return the reason given there.
+        Returns None for other labs. '''
+    path = os.path.join(config_dir, 'x86-only-labs.txt')
+    if not os.path.isfile(path):
+        return None
+    with open(path) as fh:
+        for line in fh:
+            line = line.strip()
+            if len(line) == 0 or line.startswith('#') or ':' not in line:
+                continue
+            lab, reason = line.split(':', 1)
+            if lab.strip() == labname:
+                return reason.strip()
+    return None

@@ -1240,6 +1240,20 @@ def GetBothConfigs(lab_path, logger, servers=None, clone_count=None):
                        labtainer_config, logger, servers=servers, clone_count=clone_count)
     return labtainer_config, start_config
 
+def checkLabArch(labname):
+    ''' Stop, before anything is pulled or started, if the lab is listed as x86_64 only
+        and this is not an x86_64 computer.  No effect on x86_64. '''
+    arch = HostArch.dockerArch()
+    if arch == 'amd64':
+        return
+    reason = HostArch.x86OnlyReason(labname)
+    if reason is not None:
+        logger.debug('Lab %s is x86_64 only (%s), this computer is %s' % (labname, reason, arch))
+        print('\nThe %s lab is available for x86_64 only; it does not run on this %s system.' % (labname, arch))
+        print('Reason: %s.' % reason)
+        print('The labs that run on %s are listed in docs/arm64/LAB-STATUS.md' % arch)
+        exit(1)
+
 def checkImageArch(image_name, labname):
     ''' Is the local image something this computer can run?  Otherwise the container would
         fail with an obscure exec format error. '''
@@ -2088,6 +2102,7 @@ def StartLab(lab_path, force_build=False, is_redo=False, quiet_start=False,
     logger.debug("current user's home directory for %s" % myhomedir)
     logger.debug("ParseStartConfig for %s" % labname)
     isValidLab(lab_path)
+    checkLabArch(labname)
 
     lab_count = LabCount.addCount('./', labname, is_redo, logger)
     if lab_count == 1:

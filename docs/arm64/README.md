@@ -23,6 +23,11 @@ and what remains.  Behaviour on x86_64 is unchanged.  Per-lab status is in `LAB-
   the executable for another architecture `capinout.<machine>` (`capinout.aarch64`).  On an x86_64
   system with `g++-aarch64-linux-gnu` it builds both, so one distribution serves both architectures.
   `CopyLabBin` installs the matching one as `/usr/sbin/capinout` in each container.
+* **Labs that are x86_64 only.** `config/x86-only-labs.txt` lists them with a one-line reason.
+  On a computer that is not x86_64 the lab start stops before any pull or container start and
+  prints that the lab is available for x86_64 only, the reason, and where the list of labs that
+  do run is.  The file is not read on x86_64.  The image check above remains the fallback for a
+  lab that is not on the list.
 * **Host install.** `setup_scripts/install-docker-ubuntu.sh` and `install-docker-debian.sh` name
   the Docker apt repository architecture with `dpkg --print-architecture` instead of `amd64`.
 
