@@ -1,0 +1,714 @@
+[
+ {
+  "lab": "acl",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.centos.xtra",
+  "base_family": "centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "arp-spoof",
+  "status": "as-is",
+  "containers": 4,
+  "base_images": "labtainer.network2 labtainer.wireshark2",
+  "base_family": "ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "backups",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.centos.xtra",
+  "base_family": "centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "backups2",
+  "status": "small-change",
+  "containers": 4,
+  "base_images": "labtainer.centos.xtra labtainer.network",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "bird-bgp",
+  "status": "small-change",
+  "containers": 11,
+  "base_images": "labtainer.bird labtainer.netmon labtainer.network labtainer.tap",
+  "base_family": "ubuntu16 ubuntu20",
+  "reason": "labtainer.bird compiles BIRD 2.0.7 from a tarball kept outside the repository (zip/); arm64 base image not built"
+ },
+ {
+  "lab": "bird-ospf",
+  "status": "small-change",
+  "containers": 12,
+  "base_images": "labtainer.bird labtainer.netmon labtainer.network labtainer.tap",
+  "base_family": "ubuntu16 ubuntu20",
+  "reason": "labtainer.bird compiles BIRD 2.0.7 from a tarball kept outside the repository (zip/); arm64 base image not built"
+ },
+ {
+  "lab": "buf64",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "x86-64 exploit lab: ships x86-64 shellcode (shell.asm) and the manual, exploit and grading assume the x86-64 stack layout"
+ },
+ {
+  "lab": "bufoverflow",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "32-bit x86 exploit lab: programs are built with gcc -m32 and the shellcode, stack layout and addresses are i386; arm64 has no 32-bit x86 execution"
+ },
+ {
+  "lab": "capabilities",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "centos-log",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.centos.xtra",
+  "base_family": "centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "centos-log2",
+  "status": "small-change",
+  "containers": 2,
+  "base_images": "labtainer.centos.xtra",
+  "base_family": "centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "cgc",
+  "status": "cannot",
+  "containers": 2,
+  "base_images": "labtainer.ghidra labtainer.wireshark",
+  "base_family": "ubuntu16 ghidra",
+  "reason": "DARPA CGC services and libraries are 32-bit i386 binaries (libcgc.so, libpov.so, i686 compat libraries); base is labtainer.ghidra"
+ },
+ {
+  "lab": "cyberciege",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.wine",
+  "base_family": "wine",
+  "reason": "runs a Windows x86 program (CyberCIEGE) under Wine with i386 packages; no arm64 Wine in the base distribution"
+ },
+ {
+  "lab": "db-access",
+  "status": "as-is",
+  "containers": 5,
+  "base_images": "labtainer.base labtainer.mysql labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": "labtainer.mysql installs mysql-server from the Ubuntu 16.04 archive, which has arm64 packages"
+ },
+ {
+  "lab": "denyhost",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "dhcp-test",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "dmz-example",
+  "status": "small-change",
+  "containers": 10,
+  "base_images": "labtainer.lamp labtainer.network",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "dmz-lab",
+  "status": "small-change",
+  "containers": 10,
+  "base_images": "labtainer.lamp.xtra labtainer.network",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "dns",
+  "status": "as-is",
+  "containers": 8,
+  "base_images": "labtainer.netmon labtainer.network labtainer.network2 labtainer.tap",
+  "base_family": "ubuntu16 ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "file-deletion",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "file-integrity",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.centos.xtra",
+  "base_family": "centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "format64",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "x86-64 exploit lab: the manual and grading assume the x86-64 calling convention and address layout"
+ },
+ {
+  "lab": "formatstring",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "32-bit x86 exploit lab (gcc -m32; i386 stack layout and addresses)"
+ },
+ {
+  "lab": "gdb-cpp",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base2",
+  "base_family": "ubuntu20",
+  "reason": "debugs C++ source with gdb; any register or address shown in the manual differs on arm64"
+ },
+ {
+  "lab": "gdblesson",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "debugs C source with gdb; any register or address shown in the manual differs on arm64"
+ },
+ {
+  "lab": "ghidra",
+  "status": "cannot",
+  "containers": 2,
+  "base_images": "labtainer.base labtainer.ghidra2",
+  "base_family": "ubuntu16 ghidra2",
+  "reason": "the service under analysis (cadet01) is a 32-bit i386 executable that the server container runs, with i686 compat libraries; labtainer.ghidra2 has no Dockerfile in the repository and derives from the CentOS chain"
+ },
+ {
+  "lab": "grassmarlin",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": "GrassMarlin 3.2.1 is distributed only as an amd64 .deb with bundled x86-64 native libraries"
+ },
+ {
+  "lab": "grfics",
+  "status": "cannot",
+  "containers": 3,
+  "base_images": "labtainer.base labtainer.network labtainer.wine",
+  "base_family": "ubuntu16 wine",
+  "reason": "the hmi container runs a Windows x86 program under Wine (labtainer.wine, i386 packages)"
+ },
+ {
+  "lab": "httplab",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "ida",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "IDA Free 7.0 is an x86-64 Linux installer (idafree70_linux.run) and the sample is built with gcc -m32"
+ },
+ {
+  "lab": "ida2",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "IDA Free 7.0 is an x86-64 Linux installer (idafree70_linux.run) and the sample is built with gcc -m32"
+ },
+ {
+  "lab": "iptables",
+  "status": "as-is",
+  "containers": 3,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "iptables-ics",
+  "status": "small-change",
+  "containers": 4,
+  "base_images": "labtainer.firefox labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": "plc builds OpenPLC_v3 from source (git clone) at image build; build on arm64 not verified"
+ },
+ {
+  "lab": "iptables2",
+  "status": "as-is",
+  "containers": 3,
+  "base_images": "labtainer.network.ssh2 labtainer.network2 labtainer.wireshark2",
+  "base_family": "ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "kali-test",
+  "status": "cannot",
+  "containers": 2,
+  "base_images": "labtainer.kali labtainer.metasploitable",
+  "base_family": "kali metasploitable",
+  "reason": "victim is labtainer.metasploitable (an i386 Ubuntu 8.04 root filesystem); labtainer.kali derives from kalilinux/kali-linux-docker, which is no longer published; ships an x86-64 geckodriver"
+ },
+ {
+  "lab": "ldap",
+  "status": "as-is",
+  "containers": 4,
+  "base_images": "labtainer.firefox labtainer.network2 labtainer.wireshark2",
+  "base_family": "ubuntu16 ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "ldaptst",
+  "status": "small-change",
+  "containers": 2,
+  "base_images": "labtainer.ldap labtainer.ldap-client",
+  "base_family": "centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.ldap, labtainer.ldap-client): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "liveforensics",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "fedora:24",
+  "base_family": "fedora:24",
+  "reason": "FROM fedora:24, published for amd64 only, plus the CERT forensics x86_64 RPM repository and an x86 memory image workflow"
+ },
+ {
+  "lab": "local-dns",
+  "status": "as-is",
+  "containers": 4,
+  "base_images": "labtainer.network labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "macs-hash",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "mariadbtst",
+  "status": "small-change",
+  "containers": 3,
+  "base_images": "labtainer.ldap labtainer.mariadb labtainer.mariadb-client",
+  "base_family": "ubuntu20 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.ldap, labtainer.mariadb): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "metasploit",
+  "status": "cannot",
+  "containers": 2,
+  "base_images": "labtainer.kali labtainer.metasploitable",
+  "base_family": "kali metasploitable",
+  "reason": "victim is labtainer.metasploitable (an i386 Ubuntu 8.04 root filesystem of deliberately vulnerable i386 services); labtainer.kali derives from kalilinux/kali-linux-docker, which is no longer published"
+ },
+ {
+  "lab": "netflow",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": "CMU SiLK is compiled from source at image build (external tarball); build on arm64 not verified"
+ },
+ {
+  "lab": "network-basics",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network.ssh2 labtainer.network2",
+  "base_family": "ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "nix-commands",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "nmap-discovery",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "nmap-ssh",
+  "status": "as-is",
+  "containers": 5,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "onewayhash",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "ossec",
+  "status": "small-change",
+  "containers": 3,
+  "base_images": "labtainer.lamp.xtra labtainer.network.ssh2",
+  "base_family": "ubuntu20 centos7",
+  "reason": "web_server needs the CentOS/LAMP chain; the Atomicorp repository used for ossec-hids must be checked for arm64 packages"
+ },
+ {
+  "lab": "overrun",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base2",
+  "base_family": "ubuntu20",
+  "reason": "data-structure overrun in C; offsets shown in the manual may differ on arm64"
+ },
+ {
+  "lab": "packet-introspection",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "parallel",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base2",
+  "base_family": "ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "pass-crack",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "pcap-lib",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": "pip installs numpy and matplotlib for Python 2, which have no arm64 wheels and must compile from source at image build; not verified"
+ },
+ {
+  "lab": "pcapanalysis",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "plc",
+  "status": "small-change",
+  "containers": 3,
+  "base_images": "labtainer.base labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": "sys_management ships a prebuilt x86-64 plc executable (plc.c and build.sh are present): rebuild it for arm64 in the Dockerfile or at fixlocal"
+ },
+ {
+  "lab": "plc-app",
+  "status": "small-change",
+  "containers": 4,
+  "base_images": "labtainer.base labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": "sys_management ships a prebuilt x86-64 plc executable (plc.c and build.sh are present): rebuild it for arm64 in the Dockerfile or at fixlocal"
+ },
+ {
+  "lab": "plc-forensics",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "plc-forensics-adv",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "plc-traffic",
+  "status": "cannot",
+  "containers": 5,
+  "base_images": "labtainer.base labtainer.firefox labtainer.netmon labtainer.tap labtainer.wireshark",
+  "base_family": "ubuntu16 ubuntu20",
+  "reason": "the netmon container installs the amd64-only GrassMarlin .deb; the hmi container also carries prebuilt x86-64 OpenPLC objects"
+ },
+ {
+  "lab": "printf",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base2",
+  "base_family": "ubuntu20",
+  "reason": "studies i386 stack contents of printf (gcc -m32)"
+ },
+ {
+  "lab": "pubkey",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.firefox",
+  "base_family": "ubuntu16",
+  "reason": "first test case (Firefox)"
+ },
+ {
+  "lab": "quantum",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.java",
+  "base_family": "ubuntu16",
+  "reason": "none in the lab; labtainer.java is rebuilt from the arm64 labtainer.firefox (Dockerfile now takes the registry argument)"
+ },
+ {
+  "lab": "radius",
+  "status": "small-change",
+  "containers": 5,
+  "base_images": "labtainer.base labtainer.centos.xtra labtainer.network",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "remote-dns",
+  "status": "as-is",
+  "containers": 5,
+  "base_images": "labtainer.network labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "retlibc",
+  "status": "cannot",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "32-bit x86 return-to-libc exploit lab (gcc -m32; i386 calling convention)"
+ },
+ {
+  "lab": "routing-basics",
+  "status": "small-change",
+  "containers": 8,
+  "base_images": "labtainer.lamp labtainer.network2",
+  "base_family": "ubuntu20 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "routing-basics2",
+  "status": "small-change",
+  "containers": 8,
+  "base_images": "labtainer.lamp labtainer.network",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "setuid-env",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "no architecture-specific content found"
+ },
+ {
+  "lab": "snort",
+  "status": "small-change",
+  "containers": 7,
+  "base_images": "labtainer.firefox labtainer.lamp.xtra labtainer.network labtainer.wireshark",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "softplc",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": "OpenPLC is built from source at image build; build on arm64 not verified"
+ },
+ {
+  "lab": "softplc2",
+  "status": "small-change",
+  "containers": 3,
+  "base_images": "labtainer.base labtainer.firefox labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": "hmi ships prebuilt x86-64 OpenPLC build products (hello/build/*.o, .so) that must be removed or rebuilt; pip installs PySide2, which has no Python 2 arm64 wheel (slave-device); OpenPLC builds from source"
+ },
+ {
+  "lab": "sql-inject",
+  "status": "small-change",
+  "containers": 2,
+  "base_images": "labtainer.firefox labtainer.lamp.xtra",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "ssh-agent",
+  "status": "as-is",
+  "containers": 3,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "ssh-tunnel",
+  "status": "as-is",
+  "containers": 9,
+  "base_images": "labtainer.base2 labtainer.network.ssh2",
+  "base_family": "ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "sshlab",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "ssl",
+  "status": "as-is",
+  "containers": 5,
+  "base_images": "labtainer.network labtainer.wireshark",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "strace",
+  "status": "cannot",
+  "containers": 2,
+  "base_images": "labtainer.ghidra2 labtainer.network2",
+  "base_family": "ubuntu20 ghidra2",
+  "reason": "the-client derives from labtainer.ghidra2 (no Dockerfile in the repository; CentOS chain) and the-server ships a prebuilt x86-64 observer binary; the manual studies x86-64 system call traces"
+ },
+ {
+  "lab": "symkeylab",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.firefox",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "sys-log",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.base",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "tcpip",
+  "status": "as-is",
+  "containers": 4,
+  "base_images": "labtainer.firefox labtainer.network labtainer.network2 labtainer.wireshark2",
+  "base_family": "ubuntu16 ubuntu20",
+  "reason": ""
+ },
+ {
+  "lab": "telnetlab",
+  "status": "as-is",
+  "containers": 2,
+  "base_images": "labtainer.base labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": "first test case"
+ },
+ {
+  "lab": "users",
+  "status": "small-change",
+  "containers": 1,
+  "base_images": "labtainer.centos.xtra",
+  "base_family": "centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+ },
+ {
+  "lab": "vpnlab",
+  "status": "as-is",
+  "containers": 3,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "vpnlab2",
+  "status": "as-is",
+  "containers": 4,
+  "base_images": "labtainer.network",
+  "base_family": "ubuntu16",
+  "reason": ""
+ },
+ {
+  "lab": "webtrack",
+  "status": "small-change",
+  "containers": 2,
+  "base_images": "labtainer.firefox labtainer.lamp.xtra",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "wireshark-intro",
+  "status": "as-is",
+  "containers": 1,
+  "base_images": "labtainer.wireshark2",
+  "base_family": "ubuntu20",
+  "reason": "first test case (Wireshark GUI)"
+ },
+ {
+  "lab": "xforge",
+  "status": "small-change",
+  "containers": 4,
+  "base_images": "labtainer.firefox labtainer.lamp.xtra labtainer.network",
+  "base_family": "ubuntu16 centos7",
+  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+ },
+ {
+  "lab": "xsite",
+  "status": "small-change",
+  "containers": 3,
+  "base_images": "labtainer.firefox labtainer.java labtainer.lamp.xtra",
+  "base_family": "ubuntu16 centos7",
+  "reason": "attacker ships a prebuilt x86-64 echoserv (source and Makefile present): rebuild it; vuln-site needs the CentOS/LAMP chain"
+ }
+]
