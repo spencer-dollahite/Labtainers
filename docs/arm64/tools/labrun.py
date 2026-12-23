@@ -20,7 +20,10 @@ def run(cmd, t=1800, cwd=SD):
     except subprocess.TimeoutExpired as e:
         return 124, (e.stdout or b'').decode(errors='replace')+'\nTIMEOUT'
 want_arch = 'aarch64' if arch=='arm64' else 'x86_64'
-r={'lab':lab,'arch':arch,'when':time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+host = os.uname().machine
+mode = 'native' if host == want_arch else 'emulated (qemu-user on %s)' % host
+host_cgroup = 'v2' if subprocess.run('stat -fc %T /sys/fs/cgroup', shell=True, stdout=subprocess.PIPE).stdout.decode().strip() == 'cgroup2fs' else 'v1'
+r={'lab':lab,'arch':arch,'mode':mode,'host_cgroup':host_cgroup,'when':time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
 log=open('%s/run-%s-%s.log' % (S, arch, lab),'w')
 def L(t, o): log.write('=== %s\n%s\n' % (t, o)); log.flush()
 conts=[l.split()[1] for l in open(W+'/labs/%s/config/start.config'%lab) if l.strip().startswith('CONTAINER')]
@@ -45,13 +48,22 @@ if ok:
     time.sleep(20 if arch=='arm64' else 8)
     rc,o=run("docker ps --format '{{.Names}}' | grep -E '^%s\\.'" % re.escape(lab)); up=[x for x in o.split() if x]
     r['running']=len(up); st={}; good=0
+    # Ubuntu 16.04 and CentOS 7 containers need the cgroup v1 hierarchy for systemd; on a cgroup v2
+    # host their systemd state is recorded as skipped, not as a failure.
+    probe = 'echo ARCH=$(uname -m); echo SYSD=$(systemctl is-system-running 2>/dev/null | head -1); . /etc/os-release 2>/dev/null; echo OS=$ID$VERSION_ID; echo CAP=$(file -L /usr/sbin/capinout 2>/dev/null | grep -c -i -E "aarch64|x86-64"); echo SHELL=$(su - $(ls /home | head -1) -c "echo shell-ok" 2>/dev/null | tail -1)'
+    sysd=[]; skipped=0
     for c in up:
-        rc,o=run("docker exec %s sh -c 'uname -m; (systemctl is-system-running 2>&1 | head -1); file -L /usr/sbin/capinout 2>/dev/null | grep -c -i -E \"aarch64|x86-64\"; su - $(ls /home | head -1) -c \"echo shell-ok\" 2>&1 | tail -1'" % c, 120)
-        p=o.strip().split('\n'); st[c.split('.')[1]]=' / '.join(p)
-        if p and p[0]==want_arch: good+=1
+        rc,o=run("docker exec %s sh -c '%s'" % (c, probe), 120)
+        d=dict(re.findall(r'^([A-Z]+)=(.*)$', o, re.M)); st[c.split('.')[1]]=d
+        if d.get('ARCH')==want_arch: good+=1
+        legacy = d.get('OS','') in ('ubuntu16.04','centos7')
+        if legacy and host_cgroup=='v2': skipped+=1
+        else: sysd.append(d.get('SYSD','') in ('running','degraded'))
     r['state']=st; r['started']= (len(up)>=len(conts) and good==len(up))
-    r['systemd']= 'running' if st and all(('running' in v or 'degraded' in v) for v in st.values()) else ('partial' if any(('running' in v or 'degraded' in v) for v in st.values()) else 'not running')
-    r['exercised']= bool(st) and all('shell-ok' in v for v in st.values())
+    if sysd: r['systemd']= 'running' if all(sysd) else ('partial' if any(sysd) else 'not running')
+    else: r['systemd']= 'skipped (cgroup v2 host)' if skipped else 'not checked'
+    if sysd and skipped: r['systemd']+='; %d container(s) skipped (cgroup v2 host)' % skipped
+    r['exercised']= bool(st) and all(v.get('SHELL')=='shell-ok' for v in st.values())
     rc,o=run('timeout -k 10 600 ./bin/stoplab %s' % lab, 640); L('stop rc=%s'%rc, o[-3000:])
     labs=[f for f in glob.glob(os.path.expanduser('~/labtainer_xfer/%s/*.lab' % lab)) if 'walkthrough' not in f]
     r['stopped']= len(labs)>0

@@ -96,7 +96,10 @@ pgrep -a -u student -f "gnome-shell|gnome-terminal-server|spice-vdagent" | cut -
 systemctl is-enabled labtainer-seed.service 2>&1; docker images --format "{{.Repository}} {{.Size}}" 2>&1 | head -30
 '''
 rc,out=ga.run(['/bin/bash','-s'], data=checks); print('--- guest state (rc=%s)\n%s' % (rc,out))
-ok=desk
+rc,cg=ga.run(['/usr/bin/stat','-fc','%T','/sys/fs/cgroup'])
+v1 = cg.strip()=='tmpfs'
+print('cgroup v1 hierarchy (/sys/fs/cgroup is tmpfs): %s (%s)' % ('yes' if v1 else 'NO', cg.strip()))
+ok=desk and v1
 if script:
     body=open(script).read()
     rc,out=ga.run(['/usr/bin/sudo','-iu','student','env','DISPLAY=:0','bash','-s'], data=body, timeout=7200)

@@ -6,7 +6,7 @@ labtainer.centos,base,733574000,emulated (qemu-user on x86_64),no
 labtainer.centos-systemd,base,300707159,emulated (qemu-user on x86_64),no
 labtainer.centos.xtra,base,862419689,emulated (qemu-user on x86_64),no
 labtainer.firefox,base,868505382,emulated (qemu-user on x86_64),no
-labtainer.grader,base,1722163879,emulated (qemu-user on x86_64),no
+labtainer.grader2,base,1722163879,emulated (qemu-user on x86_64),no
 labtainer.java,base,1020411167,emulated (qemu-user on x86_64),no
 labtainer.lamp,base,1855520144,emulated (qemu-user on x86_64),no
 labtainer.lamp.xtra,base,1855521466,emulated (qemu-user on x86_64),no

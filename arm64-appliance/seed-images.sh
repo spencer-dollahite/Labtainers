@@ -7,7 +7,7 @@
 #   seed-images.sh <dir> <lab> [<lab> ...]
 #
 # Saves, under the registry name in ARM64_REGISTRY (default ssdollahite), every image of the
-# named labs, the labtainer.* base images they derive from, and labtainer.grader if present.
+# named labs, the labtainer.* base images they derive from, and labtainer.grader2 if present.
 #
 set -euo pipefail
 DIR="${1:?output directory}"; shift
@@ -18,7 +18,7 @@ for lab in "$@"; do
   for i in $(docker images --format '{{.Repository}}' | grep -E "^$REG/$lab\.[^/]+\.student$" | sort -u); do imgs+=("$i"); done
 done
 [ "${#imgs[@]}" -gt 0 ] || { echo "no images named $REG/<lab>.<container>.student for: $*"; exit 1; }
-for i in $(docker images --format '{{.Repository}}' | grep -E "^$REG/labtainer\.(grader|base|base2|network|network2|network\.ssh|network\.ssh2|wireshark|wireshark2|firefox)$" | sort -u); do imgs+=("$i"); done
+for i in $(docker images --format '{{.Repository}}' | grep -E "^$REG/labtainer\.(grader2|base|base2|network|network2|network\.ssh|network\.ssh2|wireshark|wireshark2|firefox)$" | sort -u); do imgs+=("$i"); done
 for i in "${imgs[@]}"; do
   a=$(docker image inspect -f '{{.Architecture}}' "$i:latest")
   [ "$a" = arm64 ] || { echo "$i is $a, not arm64"; exit 1; }

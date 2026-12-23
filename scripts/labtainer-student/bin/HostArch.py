@@ -83,3 +83,10 @@ def x86OnlyReason(labname, config_dir='../../config'):
             if lab.strip() == labname:
                 return reason.strip()
     return None
+
+def graderName():
+    ''' Name of the grader image.  The grader for architectures other than amd64 is built
+        from Dockerfile.labtainer.grader2 and carries that name. '''
+    if dockerArch() == 'amd64':
+        return 'labtainer.grader'
+    return 'labtainer.grader2'

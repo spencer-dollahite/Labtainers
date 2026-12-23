@@ -59,11 +59,12 @@ does all of them in order.  Other changes to the base Dockerfiles:
   fails on Ubuntu 16.04 on any architecture.
 * `labtainer.tap` and `labtainer.java` took their parent from the fixed `mfthomps/` namespace;
   they now take a `registry` argument that defaults to `mfthomps`.
-* `Dockerfile.labtainer.grader2` builds the grader (`labtainer.grader`) on the Ubuntu 20.04 chain.
+* `Dockerfile.labtainer.grader2` builds a grader, `labtainer.grader2`, on the Ubuntu 20.04 chain.
   `Dockerfile.labtainer.grader` no longer builds on any architecture (it copies a file its parent
   has removed and installs Python 3.6 from a package archive that has dropped Ubuntu 16.04).
   `gradelab` finds the image through the registry in effect, so on arm64 it uses
-  `<ARM64_REGISTRY>/labtainer.grader`.
+  `<ARM64_REGISTRY>/labtainer.grader2`: off amd64 `gradelab` asks for `labtainer.grader2`
+  (`HostArch.graderName`); on amd64 it uses `labtainer.grader` as before.
 * `system/sbin/setup` is the host set-up script of `solita/ubuntu-systemd`, which the framework
   runs for Ubuntu 16.04 images (`docker run ... setup`).
 
@@ -109,15 +110,14 @@ the registry named by `ARM64_REGISTRY`, with the same repository names as on amd
   `labtainer.wireshark`, `labtainer.firefox`, `labtainer.tap`, `labtainer.netmon`, `labtainer.mysql`,
   `labtainer.java`, `labtainer.ubuntu-systemd2`, `labtainer.base2`, `labtainer.network2`,
   `labtainer.network.ssh2`, `labtainer.wireshark2` (all built for arm64 from this branch);
-* `labtainer.grader` (from `Dockerfile.labtainer.grader2`);
+* `labtainer.grader2`;
 * one `<lab>.<container>.student` image per container of each lab marked as-is in `LAB-STATUS.md`,
   each carrying the labels `publish.py` sets.
 
 `arm64-images.csv` lists every arm64 image built so far with its size (the sizes include the
 layers an image shares with its base); none is published.  `tools/push-arm64.sh` pushes one image
-and refuses a repository name that already exists.  `labtainer.grader` already exists in the
-`ssdollahite` namespace with other content and only an `arm64` tag, so `gradelab` on arm64 needs
-either a `latest` tag there or another name.
+and refuses a repository name that already exists; for a lab image it adds the `version` and `base`
+labels and the `base_image<id>` tag that `distrib/publish.py` gives a published image.
 
 Publishing them instead as arm64 entries of multi-architecture manifests under the existing
 `labtainers/` names would make `ARM64_REGISTRY` unnecessary; that requires the amd64 images to be

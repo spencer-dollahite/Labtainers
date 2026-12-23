@@ -25,7 +25,7 @@ intermediate `labtainer-arm64.qcow2`.
 | `build-utm.py`, `build-ova.sh` | packaging |
 | `seed-images.sh` | `docker save` of locally built arm64 lab, base and grader images for first-boot loading |
 | `check-appliance.sh` | static checks of the built disk |
-| `boot-test.sh`, `lab-test.sh` | boot the result under QEMU, report the desktop state, optionally run a lab in it |
+| `boot-test.sh`, `lab-test.sh` | boot the result under QEMU; require the GNOME desktop and the cgroup v1 hierarchy; `lab-test.sh` then starts telnetlab, wireshark-intro and pubkey in the VM and requires a running systemd in their containers |
 
 ## VM settings
 

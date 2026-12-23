@@ -12,7 +12,7 @@ R=${1:?registry}; shift
 W=$LABTAINER_DIR/scripts/designer/workspace; B=$LABTAINER_DIR/scripts/designer/base_dockerfiles
 LOG_DIR=${LOG_DIR:-$(pwd)}
 ALL="ubuntu-systemd base network network.ssh wireshark firefox tap netmon mysql java bird \
-     ubuntu-systemd2 base2 network2 network.ssh2 wireshark2 grader \
+     ubuntu-systemd2 base2 network2 network.ssh2 wireshark2 grader2 \
      centos-systemd centos centos.xtra lamp lamp.xtra ldap ldap-client mariadb"
 [ $# -gt 0 ] && ALL="$*"
 mkdir -p $W/system/var/run/sshd
@@ -23,7 +23,6 @@ for name in $ALL; do
     base)   args="--build-arg systemd_base=$R/labtainer.ubuntu-systemd" ;;
     base2)  args="--build-arg systemd_base=$R/labtainer.ubuntu-systemd2" ;;
     centos) args="--build-arg systemd_base=$R/labtainer.centos-systemd" ;;
-    grader) df=Dockerfile.labtainer.grader2 ;;
     bird)   mkdir -p $W/zip; for f in bird-2.0.7.tar.gz bird-doc-2.0.7.tar.gz; do
               [ -s $W/zip/$f ] || wget -q -P $W/zip https://bird.network.cz/download/$f; done ;;
     ubuntu-systemd|ubuntu-systemd2|centos-systemd) args="" ;;
