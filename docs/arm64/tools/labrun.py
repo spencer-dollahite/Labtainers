@@ -64,6 +64,17 @@ if ok:
     else: r['systemd']= 'skipped (cgroup v2 host)' if skipped else 'not checked'
     if sysd and skipped: r['systemd']+='; %d container(s) skipped (cgroup v2 host)' % skipped
     r['exercised']= bool(st) and all(v.get('SHELL')=='shell-ok' for v in st.values())
+    # the lab's steps, where a script for them exists (steps/<lab>.sh); NO_SYSTEMD=1 tells it to
+    # start by hand what the missing systemd would have started, and it reports that on a
+    # HAND-STARTED: line
+    steps=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'steps', lab+'.sh')
+    if os.path.isfile(steps) and up:
+        env['NO_SYSTEMD']='1' if skipped else '0'
+        rc,o=run('bash %s' % steps, 900); L('steps rc=%s'%rc, o[-8000:])
+        r['steps']='done' if rc==0 else 'rc=%s' % rc
+        hs=[l.split(':',1)[1].strip() for l in o.split('\n') if l.startswith('HAND-STARTED:')]
+        if hs: r['hand_started']=hs
+    else: r['steps']='none'
     rc,o=run('timeout -k 10 600 ./bin/stoplab %s' % lab, 640); L('stop rc=%s'%rc, o[-3000:])
     labs=[f for f in glob.glob(os.path.expanduser('~/labtainer_xfer/%s/*.lab' % lab)) if 'walkthrough' not in f]
     r['stopped']= len(labs)>0

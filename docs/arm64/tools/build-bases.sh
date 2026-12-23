@@ -11,8 +11,8 @@ set -uo pipefail
 R=${1:?registry}; shift
 W=$LABTAINER_DIR/scripts/designer/workspace; B=$LABTAINER_DIR/scripts/designer/base_dockerfiles
 LOG_DIR=${LOG_DIR:-$(pwd)}
-ALL="ubuntu-systemd base network network.ssh wireshark firefox tap netmon mysql java bird \
-     ubuntu-systemd2 base2 network2 network.ssh2 wireshark2 grader2 \
+ALL="ubuntu-systemd base network network.ssh wireshark firefox tap mysql java bird \
+     ubuntu-systemd2 base2 network2 network.ssh2 wireshark2 netmon grader2 \
      centos-systemd centos centos.xtra lamp lamp.xtra ldap ldap-client mariadb"
 [ $# -gt 0 ] && ALL="$*"
 mkdir -p $W/system/var/run/sshd
@@ -23,8 +23,17 @@ for name in $ALL; do
     base)   args="--build-arg systemd_base=$R/labtainer.ubuntu-systemd" ;;
     base2)  args="--build-arg systemd_base=$R/labtainer.ubuntu-systemd2" ;;
     centos) args="--build-arg systemd_base=$R/labtainer.centos-systemd" ;;
-    bird)   mkdir -p $W/zip; for f in bird-2.0.7.tar.gz bird-doc-2.0.7.tar.gz; do
-              [ -s $W/zip/$f ] || wget -q -P $W/zip https://bird.network.cz/download/$f; done ;;
+    bird)   # the sources that scripts/designer/bin/create_bird_image.sh downloads
+            mkdir -p $W/zip; for f in bird-2.0.7.tar.gz bird-doc-2.0.7.tar.gz; do
+              gzip -t $W/zip/$f 2>/dev/null && continue
+              rm -f $W/zip/$f
+              for n in 1 2 3; do
+                wget -q -O $W/zip/$f https://bird.network.cz/download/$f 2>/dev/null \
+                  || curl -fsSL -A 'Wget/1.21' -o $W/zip/$f https://bird.network.cz/download/$f
+                gzip -t $W/zip/$f 2>/dev/null && break; rm -f $W/zip/$f; sleep 5
+              done
+              [ -s $W/zip/$f ] || { echo "bird FAILED (could not download $f from https://bird.network.cz/download/)"; fail=1; continue 2; }
+            done ;;
     ubuntu-systemd|ubuntu-systemd2|centos-systemd) args="" ;;
   esac
   cp $B/$df $W/
