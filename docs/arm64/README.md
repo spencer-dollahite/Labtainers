@@ -69,8 +69,26 @@ and so on down each chain (`--build-arg registry=$R`).  Other changes to the bas
 Lab images are built with the unchanged `rebuild.py -b -L <lab>` on an arm64 host (or with
 `DOCKER_DEFAULT_PLATFORM=linux/arm64` under qemu-user emulation).
 
-Not ported: the CentOS chain (`centos/systemd` is amd64 only; the base carries an x86-64
-`/sbin/login` and an x86_64 RPM), `labtainer.kali`, `labtainer.metasploitable`, `labtainer.wine`,
+The CentOS 7 chain (`labtainer.centos`, `centos.xtra`, `lamp`, `lamp.xtra`, `ldap`, `ldap-client`,
+`mariadb`) builds for arm64 from the same Dockerfiles:
+
+    docker build -f ../base_dockerfiles/Dockerfile.labtainer.centos-systemd -t $R/labtainer.centos-systemd .
+    docker build -f ../base_dockerfiles/Dockerfile.labtainer.centos --build-arg systemd_base=$R/labtainer.centos-systemd -t $R/labtainer.centos .
+
+* `Dockerfile.labtainer.centos-systemd` reproduces `centos/systemd` (amd64 only) from the
+  multi-architecture `centos:7`.
+* Off x86_64, yum uses the CentOS vault (altarch tree) and the Fedora archive of EPEL 7, since the
+  NPS mirror is x86_64 only and the CentOS 7 mirror list is no longer served.
+* `/sbin/login` in the workspace is an x86-64 executable (the Ubuntu login); off x86_64 the image
+  takes the same program from `ubuntu:16.04` for its architecture.
+* Differences off x86_64: no `leafpad` (no package); `labtainer.lamp` and `labtainer.mariadb` use the
+  distribution's MariaDB server (the MySQL community and MariaDB repositories used on x86_64 do not
+  serve CentOS 7 on arm64), with `mysqld.service` as an alias in `labtainer.lamp`.
+* For any architecture: `pip<21` and `inotify_simple==1.2.1` are pinned (later releases need
+  Python 3), and `centos.xtra` no longer fails when `/tmp/yum.repos.d` is absent.
+* `labtainer.bird` builds on arm64 unchanged (BIRD 2.0.7 from source).
+
+Not ported: `labtainer.kali`, `labtainer.metasploitable`, `labtainer.wine`,
 `labtainer.ghidra`, and the Ubuntu 24.04 chain (`base3`, `network3`, `firefox3`), which no lab in
 `labs/` uses.
 
