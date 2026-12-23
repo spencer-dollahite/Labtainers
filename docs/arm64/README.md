@@ -48,7 +48,8 @@ Dockerfiles take the parent as a build argument whose default is the image used 
     docker build -f ../base_dockerfiles/Dockerfile.labtainer.ubuntu-systemd2 -t $R/labtainer.ubuntu-systemd2 .
     docker build -f ../base_dockerfiles/Dockerfile.labtainer.base2 --build-arg systemd_base=$R/labtainer.ubuntu-systemd2 -t $R/labtainer.base2 .
 
-and so on down each chain (`--build-arg registry=$R`).  Other changes to the base Dockerfiles:
+and so on down each chain (`--build-arg registry=$R`); `docs/arm64/tools/build-bases.sh <registry>`
+does all of them in order.  Other changes to the base Dockerfiles:
 
 * `gcc-multilib` (32-bit x86 builds) is installed only when the image architecture is amd64; it
   does not exist elsewhere.

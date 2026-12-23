@@ -1,11 +1,14 @@
 [
  {
   "lab": "acl",
-  "status": "small-change",
+  "status": "as-is",
   "containers": 1,
   "base_images": "labtainer.centos.xtra",
   "base_family": "centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab error",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "arp-spoof",
@@ -13,7 +16,10 @@
   "containers": 4,
   "base_images": "labtainer.network2 labtainer.wireshark2",
   "base_family": "ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 4/4; systemd running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "build failed",
+  "evidence": "ran"
  },
  {
   "lab": "backups",
@@ -21,7 +27,10 @@
   "containers": 1,
   "base_images": "labtainer.centos.xtra",
   "base_family": "centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "backups2",
@@ -29,15 +38,21 @@
   "containers": 4,
   "base_images": "labtainer.centos.xtra labtainer.network",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "bird-bgp",
-  "status": "small-change",
+  "status": "as-is",
   "containers": 11,
   "base_images": "labtainer.bird labtainer.netmon labtainer.network labtainer.tap",
   "base_family": "ubuntu16 ubuntu20",
-  "reason": "labtainer.bird compiles BIRD 2.0.7 from a tarball kept outside the repository (zip/); arm64 base image not built"
+  "reason": "labtainer.bird builds for arm64 (BIRD 2.0.7 from source; the tarball is fetched as create_bird_image.sh does)",
+  "arm64_run": "built; started 11/11; systemd partial; shell in each container; stopped; gradelab ran",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "bird-ospf",
@@ -45,7 +60,10 @@
   "containers": 12,
   "base_images": "labtainer.bird labtainer.netmon labtainer.network labtainer.tap",
   "base_family": "ubuntu16 ubuntu20",
-  "reason": "labtainer.bird compiles BIRD 2.0.7 from a tarball kept outside the repository (zip/); arm64 base image not built"
+  "reason": "labtainer.bird builds for arm64 (BIRD 2.0.7 from source; the tarball is fetched as create_bird_image.sh does)",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "buf64",
@@ -53,7 +71,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "x86-64 exploit lab: ships x86-64 shellcode (shell.asm) and the manual, exploit and grading assume the x86-64 stack layout"
+  "reason": "x86-64 exploit lab: ships x86-64 shellcode (shell.asm) and the manual, exploit and grading assume the x86-64 stack layout",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "bufoverflow",
@@ -61,7 +82,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "32-bit x86 exploit lab: programs are built with gcc -m32 and the shellcode, stack layout and addresses are i386; arm64 has no 32-bit x86 execution"
+  "reason": "32-bit x86 exploit lab: programs are built with gcc -m32 and the shellcode, stack layout and addresses are i386; arm64 has no 32-bit x86 execution",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "capabilities",
@@ -69,15 +93,21 @@
   "containers": 1,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab error",
+  "amd64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab error",
+  "evidence": "ran"
  },
  {
   "lab": "centos-log",
-  "status": "small-change",
+  "status": "as-is",
   "containers": 1,
   "base_images": "labtainer.centos.xtra",
   "base_family": "centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab error",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "centos-log2",
@@ -85,7 +115,10 @@
   "containers": 2,
   "base_images": "labtainer.centos.xtra",
   "base_family": "centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "cgc",
@@ -93,7 +126,10 @@
   "containers": 2,
   "base_images": "labtainer.ghidra labtainer.wireshark",
   "base_family": "ubuntu16 ghidra",
-  "reason": "DARPA CGC services and libraries are 32-bit i386 binaries (libcgc.so, libpov.so, i686 compat libraries); base is labtainer.ghidra"
+  "reason": "DARPA CGC services and libraries are 32-bit i386 binaries (libcgc.so, libpov.so, i686 compat libraries); base is labtainer.ghidra",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "cyberciege",
@@ -101,7 +137,10 @@
   "containers": 1,
   "base_images": "labtainer.wine",
   "base_family": "wine",
-  "reason": "runs a Windows x86 program (CyberCIEGE) under Wine with i386 packages; no arm64 Wine in the base distribution"
+  "reason": "runs a Windows x86 program (CyberCIEGE) under Wine with i386 packages; no arm64 Wine in the base distribution",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "db-access",
@@ -109,7 +148,10 @@
   "containers": 5,
   "base_images": "labtainer.base labtainer.mysql labtainer.network",
   "base_family": "ubuntu16",
-  "reason": "labtainer.mysql installs mysql-server from the Ubuntu 16.04 archive, which has arm64 packages"
+  "reason": "labtainer.mysql installs mysql-server from the Ubuntu 16.04 archive, which has arm64 packages",
+  "arm64_run": "built; started 5/5; systemd not running; shell in each container; stopped; gradelab error",
+  "amd64_run": "built; started 5/5; systemd not running; shell in each container; stopped; gradelab error",
+  "evidence": "ran"
  },
  {
   "lab": "denyhost",
@@ -117,7 +159,10 @@
   "containers": 2,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "dhcp-test",
@@ -125,7 +170,10 @@
   "containers": 2,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "dmz-example",
@@ -133,7 +181,10 @@
   "containers": 10,
   "base_images": "labtainer.lamp labtainer.network",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "dmz-lab",
@@ -141,7 +192,10 @@
   "containers": 10,
   "base_images": "labtainer.lamp.xtra labtainer.network",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "dns",
@@ -149,7 +203,10 @@
   "containers": 8,
   "base_images": "labtainer.netmon labtainer.network labtainer.network2 labtainer.tap",
   "base_family": "ubuntu16 ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 8/8; systemd partial; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 8/8; systemd partial; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "file-deletion",
@@ -157,7 +214,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "file-integrity",
@@ -165,7 +225,10 @@
   "containers": 1,
   "base_images": "labtainer.centos.xtra",
   "base_family": "centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "format64",
@@ -173,7 +236,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "x86-64 exploit lab: the manual and grading assume the x86-64 calling convention and address layout"
+  "reason": "x86-64 exploit lab: the manual and grading assume the x86-64 calling convention and address layout",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "formatstring",
@@ -181,7 +247,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "32-bit x86 exploit lab (gcc -m32; i386 stack layout and addresses)"
+  "reason": "32-bit x86 exploit lab (gcc -m32; i386 stack layout and addresses)",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "gdb-cpp",
@@ -189,7 +258,10 @@
   "containers": 1,
   "base_images": "labtainer.base2",
   "base_family": "ubuntu20",
-  "reason": "debugs C++ source with gdb; any register or address shown in the manual differs on arm64"
+  "reason": "debugs C++ source with gdb; any register or address shown in the manual differs on arm64",
+  "arm64_run": "built; started 1/1; systemd running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 1/1; systemd running; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "gdblesson",
@@ -197,7 +269,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "debugs C source with gdb; any register or address shown in the manual differs on arm64"
+  "reason": "debugs C source with gdb; any register or address shown in the manual differs on arm64",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "ghidra",
@@ -205,7 +280,10 @@
   "containers": 2,
   "base_images": "labtainer.base labtainer.ghidra2",
   "base_family": "ubuntu16 ghidra2",
-  "reason": "the service under analysis (cadet01) is a 32-bit i386 executable that the server container runs, with i686 compat libraries; labtainer.ghidra2 has no Dockerfile in the repository and derives from the CentOS chain"
+  "reason": "the service under analysis (cadet01) is a 32-bit i386 executable that the server container runs, with i686 compat libraries; labtainer.ghidra2 has no Dockerfile in the repository and derives from the CentOS chain",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "grassmarlin",
@@ -213,7 +291,10 @@
   "containers": 1,
   "base_images": "labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": "GrassMarlin 3.2.1 is distributed only as an amd64 .deb with bundled x86-64 native libraries"
+  "reason": "GrassMarlin 3.2.1 is distributed only as an amd64 .deb with bundled x86-64 native libraries",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "grfics",
@@ -221,7 +302,10 @@
   "containers": 3,
   "base_images": "labtainer.base labtainer.network labtainer.wine",
   "base_family": "ubuntu16 wine",
-  "reason": "the hmi container runs a Windows x86 program under Wine (labtainer.wine, i386 packages)"
+  "reason": "the hmi container runs a Windows x86 program under Wine (labtainer.wine, i386 packages)",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "httplab",
@@ -229,7 +313,10 @@
   "containers": 2,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "ida",
@@ -237,7 +324,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "IDA Free 7.0 is an x86-64 Linux installer (idafree70_linux.run) and the sample is built with gcc -m32"
+  "reason": "IDA Free 7.0 is an x86-64 Linux installer (idafree70_linux.run) and the sample is built with gcc -m32",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "ida2",
@@ -245,7 +335,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "IDA Free 7.0 is an x86-64 Linux installer (idafree70_linux.run) and the sample is built with gcc -m32"
+  "reason": "IDA Free 7.0 is an x86-64 Linux installer (idafree70_linux.run) and the sample is built with gcc -m32",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "iptables",
@@ -253,7 +346,10 @@
   "containers": 3,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "deprecated: the framework starts iptables2 in its place",
+  "arm64_run": "built; start redirects to iptables2",
+  "amd64_run": "built; start redirects to iptables2",
+  "evidence": "ran"
  },
  {
   "lab": "iptables-ics",
@@ -261,7 +357,10 @@
   "containers": 4,
   "base_images": "labtainer.firefox labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": "plc builds OpenPLC_v3 from source (git clone) at image build; build on arm64 not verified"
+  "reason": "plc builds OpenPLC_v3 from source (git clone) at image build; build on arm64 not verified",
+  "arm64_run": "client images built; the OpenPLC build uses sudo, which does not work under qemu-user emulation: not verified",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "iptables2",
@@ -269,7 +368,10 @@
   "containers": 3,
   "base_images": "labtainer.network.ssh2 labtainer.network2 labtainer.wireshark2",
   "base_family": "ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 3/3; systemd running; shell in each container; stopped; gradelab error",
+  "amd64_run": "build failed",
+  "evidence": "ran"
  },
  {
   "lab": "kali-test",
@@ -277,7 +379,10 @@
   "containers": 2,
   "base_images": "labtainer.kali labtainer.metasploitable",
   "base_family": "kali metasploitable",
-  "reason": "victim is labtainer.metasploitable (an i386 Ubuntu 8.04 root filesystem); labtainer.kali derives from kalilinux/kali-linux-docker, which is no longer published; ships an x86-64 geckodriver"
+  "reason": "victim is labtainer.metasploitable (an i386 Ubuntu 8.04 root filesystem); labtainer.kali derives from kalilinux/kali-linux-docker, which is no longer published; ships an x86-64 geckodriver",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "ldap",
@@ -285,15 +390,21 @@
   "containers": 4,
   "base_images": "labtainer.firefox labtainer.network2 labtainer.wireshark2",
   "base_family": "ubuntu16 ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 4/4; systemd partial; shell in each container; stopped; gradelab ran",
+  "amd64_run": "built; started 4/4; systemd partial; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "ldaptst",
-  "status": "small-change",
+  "status": "as-is",
   "containers": 2,
   "base_images": "labtainer.ldap labtainer.ldap-client",
   "base_family": "centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.ldap, labtainer.ldap-client): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch",
+  "arm64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "liveforensics",
@@ -301,7 +412,10 @@
   "containers": 1,
   "base_images": "fedora:24",
   "base_family": "fedora:24",
-  "reason": "FROM fedora:24, published for amd64 only, plus the CERT forensics x86_64 RPM repository and an x86 memory image workflow"
+  "reason": "FROM fedora:24, published for amd64 only, plus the CERT forensics x86_64 RPM repository and an x86 memory image workflow",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "local-dns",
@@ -309,7 +423,10 @@
   "containers": 4,
   "base_images": "labtainer.network labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 4/4; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "macs-hash",
@@ -317,7 +434,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped",
+  "amd64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab ran",
+  "evidence": "ran"
  },
  {
   "lab": "mariadbtst",
@@ -325,7 +445,10 @@
   "containers": 3,
   "base_images": "labtainer.ldap labtainer.mariadb labtainer.mariadb-client",
   "base_family": "ubuntu20 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.ldap, labtainer.mariadb): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "metasploit",
@@ -333,7 +456,10 @@
   "containers": 2,
   "base_images": "labtainer.kali labtainer.metasploitable",
   "base_family": "kali metasploitable",
-  "reason": "victim is labtainer.metasploitable (an i386 Ubuntu 8.04 root filesystem of deliberately vulnerable i386 services); labtainer.kali derives from kalilinux/kali-linux-docker, which is no longer published"
+  "reason": "victim is labtainer.metasploitable (an i386 Ubuntu 8.04 root filesystem of deliberately vulnerable i386 services); labtainer.kali derives from kalilinux/kali-linux-docker, which is no longer published",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "netflow",
@@ -341,7 +467,10 @@
   "containers": 1,
   "base_images": "labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": "CMU SiLK is compiled from source at image build (external tarball); build on arm64 not verified"
+  "reason": "does not build from source on any architecture: the large file named in config/bigexternal.txt is no longer downloadable; SiLK build on arm64 not verified",
+  "arm64_run": "build failed (external file download)",
+  "amd64_run": "",
+  "evidence": "ran (build failed)"
  },
  {
   "lab": "network-basics",
@@ -349,7 +478,10 @@
   "containers": 2,
   "base_images": "labtainer.network.ssh2 labtainer.network2",
   "base_family": "ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "built; started; ping and arp; stopped; graded (arp Y)",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "nix-commands",
@@ -357,7 +489,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "nmap-discovery",
@@ -365,7 +500,10 @@
   "containers": 2,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "nmap-ssh",
@@ -373,7 +511,10 @@
   "containers": 5,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "onewayhash",
@@ -381,7 +522,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "ossec",
@@ -389,7 +533,10 @@
   "containers": 3,
   "base_images": "labtainer.lamp.xtra labtainer.network.ssh2",
   "base_family": "ubuntu20 centos7",
-  "reason": "web_server needs the CentOS/LAMP chain; the Atomicorp repository used for ossec-hids must be checked for arm64 packages"
+  "reason": "web_server needs the CentOS/LAMP chain; the Atomicorp repository used for ossec-hids must be checked for arm64 packages",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "overrun",
@@ -397,7 +544,10 @@
   "containers": 1,
   "base_images": "labtainer.base2",
   "base_family": "ubuntu20",
-  "reason": "data-structure overrun in C; offsets shown in the manual may differ on arm64"
+  "reason": "data-structure overrun in C; offsets shown in the manual may differ on arm64",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "packet-introspection",
@@ -405,7 +555,10 @@
   "containers": 1,
   "base_images": "labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "parallel",
@@ -413,7 +566,10 @@
   "containers": 1,
   "base_images": "labtainer.base2",
   "base_family": "ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "pass-crack",
@@ -421,7 +577,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "pcap-lib",
@@ -429,7 +588,10 @@
   "containers": 1,
   "base_images": "labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": "pip installs numpy and matplotlib for Python 2, which have no arm64 wheels and must compile from source at image build; not verified"
+  "reason": "does not build from source on any architecture: the large file named in config/bigexternal.txt is no longer downloadable",
+  "arm64_run": "build failed (external file download)",
+  "amd64_run": "",
+  "evidence": "ran (build failed)"
  },
  {
   "lab": "pcapanalysis",
@@ -437,7 +599,10 @@
   "containers": 1,
   "base_images": "labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "plc",
@@ -445,7 +610,10 @@
   "containers": 3,
   "base_images": "labtainer.base labtainer.network",
   "base_family": "ubuntu16",
-  "reason": "sys_management ships a prebuilt x86-64 plc executable (plc.c and build.sh are present): rebuild it for arm64 in the Dockerfile or at fixlocal"
+  "reason": "sys_management ships a prebuilt x86-64 plc executable (plc.c and build.sh are present): rebuild it for arm64 in the Dockerfile or at fixlocal",
+  "arm64_run": "built; started 3/3; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "plc-app",
@@ -453,7 +621,10 @@
   "containers": 4,
   "base_images": "labtainer.base labtainer.network",
   "base_family": "ubuntu16",
-  "reason": "sys_management ships a prebuilt x86-64 plc executable (plc.c and build.sh are present): rebuild it for arm64 in the Dockerfile or at fixlocal"
+  "reason": "sys_management ships a prebuilt x86-64 plc executable (plc.c and build.sh are present): rebuild it for arm64 in the Dockerfile or at fixlocal",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "plc-forensics",
@@ -461,7 +632,10 @@
   "containers": 2,
   "base_images": "labtainer.network labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "plc-forensics-adv",
@@ -469,7 +643,10 @@
   "containers": 2,
   "base_images": "labtainer.network labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "plc-traffic",
@@ -477,7 +654,10 @@
   "containers": 5,
   "base_images": "labtainer.base labtainer.firefox labtainer.netmon labtainer.tap labtainer.wireshark",
   "base_family": "ubuntu16 ubuntu20",
-  "reason": "the netmon container installs the amd64-only GrassMarlin .deb; the hmi container also carries prebuilt x86-64 OpenPLC objects"
+  "reason": "the netmon container installs the amd64-only GrassMarlin .deb; the hmi container also carries prebuilt x86-64 OpenPLC objects",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "printf",
@@ -485,7 +665,10 @@
   "containers": 1,
   "base_images": "labtainer.base2",
   "base_family": "ubuntu20",
-  "reason": "studies i386 stack contents of printf (gcc -m32)"
+  "reason": "studies i386 stack contents of printf (gcc -m32)",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "pubkey",
@@ -493,15 +676,21 @@
   "containers": 1,
   "base_images": "labtainer.firefox",
   "base_family": "ubuntu16",
-  "reason": "first test case (Firefox)"
+  "reason": "first test case (Firefox)",
+  "arm64_run": "built; started; Firefox visited three sites; stopped; graded (visited 10, 3 sites Y)",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "quantum",
-  "status": "small-change",
+  "status": "as-is",
   "containers": 1,
   "base_images": "labtainer.java",
   "base_family": "ubuntu16",
-  "reason": "none in the lab; labtainer.java is rebuilt from the arm64 labtainer.firefox (Dockerfile now takes the registry argument)"
+  "reason": "labtainer.java builds for arm64 from this branch",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "radius",
@@ -509,7 +698,10 @@
   "containers": 5,
   "base_images": "labtainer.base labtainer.centos.xtra labtainer.network",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "remote-dns",
@@ -517,7 +709,10 @@
   "containers": 5,
   "base_images": "labtainer.network labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "retlibc",
@@ -525,7 +720,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "32-bit x86 return-to-libc exploit lab (gcc -m32; i386 calling convention)"
+  "reason": "32-bit x86 return-to-libc exploit lab (gcc -m32; i386 calling convention)",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "routing-basics",
@@ -533,7 +731,10 @@
   "containers": 8,
   "base_images": "labtainer.lamp labtainer.network2",
   "base_family": "ubuntu20 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "routing-basics2",
@@ -541,7 +742,10 @@
   "containers": 8,
   "base_images": "labtainer.lamp labtainer.network",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "setuid-env",
@@ -549,7 +753,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "no architecture-specific content found"
+  "reason": "no architecture-specific content found",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "snort",
@@ -557,7 +764,10 @@
   "containers": 7,
   "base_images": "labtainer.firefox labtainer.lamp.xtra labtainer.network labtainer.wireshark",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "softplc",
@@ -565,7 +775,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": "OpenPLC is built from source at image build; build on arm64 not verified"
+  "reason": "deprecated: the framework starts plc-traffic in its place, which is x86_64 only",
+  "arm64_run": "built; start redirects to plc-traffic and stops with the x86_64-only message",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "softplc2",
@@ -573,15 +786,21 @@
   "containers": 3,
   "base_images": "labtainer.base labtainer.firefox labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": "hmi ships prebuilt x86-64 OpenPLC build products (hello/build/*.o, .so) that must be removed or rebuilt; pip installs PySide2, which has no Python 2 arm64 wheel (slave-device); OpenPLC builds from source"
+  "reason": "hmi ships prebuilt x86-64 OpenPLC build products (hello/build/*.o, .so) that must be removed or rebuilt; pip installs PySide2, which has no Python 2 arm64 wheel (slave-device); OpenPLC builds from source",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "sql-inject",
-  "status": "small-change",
+  "status": "as-is",
   "containers": 2,
   "base_images": "labtainer.firefox labtainer.lamp.xtra",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch",
+  "arm64_run": "built; started 2/2; systemd not running; shell in each container; stopped; gradelab error",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "ssh-agent",
@@ -589,7 +808,10 @@
   "containers": 3,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "ssh-tunnel",
@@ -597,7 +819,10 @@
   "containers": 9,
   "base_images": "labtainer.base2 labtainer.network.ssh2",
   "base_family": "ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "sshlab",
@@ -605,7 +830,10 @@
   "containers": 2,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "ssl",
@@ -613,7 +841,10 @@
   "containers": 5,
   "base_images": "labtainer.network labtainer.wireshark",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "strace",
@@ -621,7 +852,10 @@
   "containers": 2,
   "base_images": "labtainer.ghidra2 labtainer.network2",
   "base_family": "ubuntu20 ghidra2",
-  "reason": "the-client derives from labtainer.ghidra2 (no Dockerfile in the repository; CentOS chain) and the-server ships a prebuilt x86-64 observer binary; the manual studies x86-64 system call traces"
+  "reason": "the-client derives from labtainer.ghidra2 (no Dockerfile in the repository; CentOS chain) and the-server ships a prebuilt x86-64 observer binary; the manual studies x86-64 system call traces",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading; start message tested"
  },
  {
   "lab": "symkeylab",
@@ -629,7 +863,10 @@
   "containers": 1,
   "base_images": "labtainer.firefox",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "sys-log",
@@ -637,7 +874,10 @@
   "containers": 1,
   "base_images": "labtainer.base",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "tcpip",
@@ -645,7 +885,10 @@
   "containers": 4,
   "base_images": "labtainer.firefox labtainer.network labtainer.network2 labtainer.wireshark2",
   "base_family": "ubuntu16 ubuntu20",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "telnetlab",
@@ -653,15 +896,21 @@
   "containers": 2,
   "base_images": "labtainer.base labtainer.network",
   "base_family": "ubuntu16",
-  "reason": "first test case"
+  "reason": "first test case",
+  "arm64_run": "built; started (services started by hand); lab steps; stopped; graded Y/Y/Y",
+  "amd64_run": "published images; started (services started by hand); lab steps; stopped; graded Y/Y/Y",
+  "evidence": "ran"
  },
  {
   "lab": "users",
-  "status": "small-change",
+  "status": "as-is",
   "containers": 1,
   "base_images": "labtainer.centos.xtra",
   "base_family": "centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.centos.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM; not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch",
+  "arm64_run": "built; started 1/1; systemd not running; shell in each container; stopped; gradelab ran",
+  "amd64_run": "",
+  "evidence": "ran"
  },
  {
   "lab": "vpnlab",
@@ -669,7 +918,10 @@
   "containers": 3,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "vpnlab2",
@@ -677,7 +929,10 @@
   "containers": 4,
   "base_images": "labtainer.network",
   "base_family": "ubuntu16",
-  "reason": ""
+  "reason": "",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "webtrack",
@@ -685,7 +940,10 @@
   "containers": 2,
   "base_images": "labtainer.firefox labtainer.lamp.xtra",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "wireshark-intro",
@@ -693,7 +951,10 @@
   "containers": 1,
   "base_images": "labtainer.wireshark2",
   "base_family": "ubuntu20",
-  "reason": "first test case (Wireshark GUI)"
+  "reason": "first test case (Wireshark GUI)",
+  "arm64_run": "built; started; Wireshark GUI and tshark step; stopped; graded Y (arm64 grader)",
+  "amd64_run": "published images; started; Wireshark GUI and tshark step; stopped; graded Y",
+  "evidence": "ran"
  },
  {
   "lab": "xforge",
@@ -701,7 +962,10 @@
   "containers": 4,
   "base_images": "labtainer.firefox labtainer.lamp.xtra labtainer.network",
   "base_family": "ubuntu16 centos7",
-  "reason": "needs the CentOS 7 base chain on arm64 (labtainer.lamp.xtra): centos/systemd is published for amd64 only, the base adds an x86-64 /sbin/login and an x86_64 leafpad RPM, and labtainer.lamp uses the MySQL community el7 repository (x86_64 only); not ported in this branch"
+  "reason": "CentOS 7 base chain builds for arm64 from this branch; lab not yet built or run",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  },
  {
   "lab": "xsite",
@@ -709,6 +973,9 @@
   "containers": 3,
   "base_images": "labtainer.firefox labtainer.java labtainer.lamp.xtra",
   "base_family": "ubuntu16 centos7",
-  "reason": "attacker ships a prebuilt x86-64 echoserv (source and Makefile present): rebuild it; vuln-site needs the CentOS/LAMP chain"
+  "reason": "attacker ships a prebuilt x86-64 echoserv (source and Makefile present): rebuild it; vuln-site needs the CentOS/LAMP chain",
+  "arm64_run": "",
+  "amd64_run": "",
+  "evidence": "classified by reading"
  }
 ]
