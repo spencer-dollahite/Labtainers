@@ -53,6 +53,11 @@ and so on down each chain (`--build-arg registry=$R`).  Other changes to the bas
   fails on Ubuntu 16.04 on any architecture.
 * `labtainer.tap` and `labtainer.java` took their parent from the fixed `mfthomps/` namespace;
   they now take a `registry` argument that defaults to `mfthomps`.
+* `Dockerfile.labtainer.grader2` builds the grader (`labtainer.grader`) on the Ubuntu 20.04 chain.
+  `Dockerfile.labtainer.grader` no longer builds on any architecture (it copies a file its parent
+  has removed and installs Python 3.6 from a package archive that has dropped Ubuntu 16.04).
+  `gradelab` finds the image through the registry in effect, so on arm64 it uses
+  `<ARM64_REGISTRY>/labtainer.grader`.
 * `system/sbin/setup` is the host set-up script of `solita/ubuntu-systemd`, which the framework
   runs for Ubuntu 16.04 images (`docker run ... setup`).
 
@@ -71,6 +76,47 @@ Ubuntu 16.04 containers need the cgroup v1 systemd hierarchy, on arm64 as on x86
 on a host without it those containers freeze at start ("Failed to mount cgroup at
 /sys/fs/cgroup/systemd").
 
+## Images to publish
+
+Nothing was pushed to a registry.  To make arm64 labs pullable, these would be published under
+the registry named by `ARM64_REGISTRY`, with the same repository names as on amd64:
+
+* bases: `labtainer.ubuntu-systemd`, `labtainer.base`, `labtainer.network`, `labtainer.network.ssh`,
+  `labtainer.wireshark`, `labtainer.firefox`, `labtainer.tap`, `labtainer.netmon`, `labtainer.mysql`,
+  `labtainer.java`, `labtainer.ubuntu-systemd2`, `labtainer.base2`, `labtainer.network2`,
+  `labtainer.network.ssh2`, `labtainer.wireshark2` (all built for arm64 from this branch);
+* `labtainer.grader` (from `Dockerfile.labtainer.grader2`);
+* one `<lab>.<container>.student` image per container of each lab marked as-is in `LAB-STATUS.md`,
+  each carrying the labels `publish.py` sets.
+
+Publishing them instead as arm64 entries of multi-architecture manifests under the existing
+`labtainers/` names would make `ARM64_REGISTRY` unnecessary; that requires the amd64 images to be
+re-pushed as manifest lists and is a decision for the maintainer.
+
 ## Testing
 
-See the testing section at the end of `LAB-STATUS.md`.
+What was run for this branch, and how.  The development host is x86_64, so arm64 containers ran
+under qemu-user emulation (`DOCKER_DEFAULT_PLATFORM=linux/arm64`); that host boots with cgroup v2
+only, so the host requirement above was not met there for Ubuntu 16.04 containers on either
+architecture.
+
+| Lab | Architecture | Build | Start | Exercise | Stop | Grade |
+| --- | --- | --- | --- | --- | --- | --- |
+| telnetlab (2 containers, 16.04) | arm64, emulated | `rebuild.py -b -L` | framework; systemd did not start (host cgroup v2), `rsyslogd` and `xinetd` started by hand | telnet failed login, telnet and ssh logins, file viewed | `stoplab` | telnetview, sshview, failed_login: Y |
+| telnetlab | x86_64 | published images | same host limitation, same manual start | same | `stoplab` | Y, Y, Y |
+| wireshark-intro (20.04) | arm64, emulated | `rebuild.py -b -L` | framework, systemd running | Wireshark GUI opened `telnet.pcap` on an X display; `tshark` export | `stoplab` | extracted_packet: Y (arm64 grader) |
+| wireshark-intro | x86_64 | published images (pulled) | framework | same | `stoplab` | extracted_packet: Y |
+| pubkey (Firefox, 16.04) | arm64, emulated | `rebuild.py -b -L` | framework; Firefox started by the lab | three sites visited in Firefox | `stoplab` | visited 10; yahoo, usc, dav: Y |
+| network-basics (2 containers, 20.04) | arm64, emulated | `rebuild.py -b -L` | framework, systemd running | ping, `arp` between containers | `stoplab` | arp: Y; ssh-dump not exercised (see below) |
+
+* The arm64 containers ran the arm64 `capinout`, and grading used the artifacts it collected.
+* The arch check was exercised on x86_64 with an arm64 image: the lab start stops with "The
+  telnetlab lab cannot be run on this computer. Its image ... is built for arm64 processors, and
+  this computer needs amd64."
+* Under qemu-user emulation set-uid programs do not gain privilege, so `sudo` (network-basics
+  `tcpdump`) and a 20.04 `sshd` session could not be exercised there.  This is a property of the
+  emulation, not of arm64.
+* `arm64-appliance/lab-test.sh` runs telnetlab end to end inside the arm64 appliance, where the
+  kernel is arm64 and the cgroup v1 hierarchy is present.
+* The remaining labs marked as-is in `LAB-STATUS.md` were classified from their Dockerfiles and
+  base images; they were not each built and run.
