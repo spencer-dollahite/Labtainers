@@ -68,10 +68,11 @@ if ok:
     # start by hand what the missing systemd would have started, and it reports that on a
     # HAND-STARTED: line
     steps=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'steps', lab+'.sh')
-    if os.path.isfile(steps) and up:
+    if os.path.isfile(steps) and up and not os.environ.get('NO_STEPS'):
         env['NO_SYSTEMD']='1' if skipped else '0'
         rc,o=run('bash %s' % steps, 900); L('steps rc=%s'%rc, o[-8000:])
         r['steps']='done' if rc==0 else 'rc=%s' % rc
+        r['steps_tail']=o[-1500:]
         hs=[l.split(':',1)[1].strip() for l in o.split('\n') if l.startswith('HAND-STARTED:')]
         if hs: r['hand_started']=hs
     else: r['steps']='none'
@@ -84,4 +85,4 @@ if ok:
     if not keep:
         for i in images(): run('docker rmi -f %s %s.tmp' % (i,i))
 open('%s/results-%s.jsonl' % (S, arch),'a').write(json.dumps(r)+'\n')
-print(json.dumps({k:v for k,v in r.items() if k not in ('state','image_bytes')}))
+print(json.dumps({k:v for k,v in r.items() if k not in ('state','image_bytes','steps_tail')}))

@@ -28,8 +28,8 @@ for name in $ALL; do
               gzip -t $W/zip/$f 2>/dev/null && continue
               rm -f $W/zip/$f
               for n in 1 2 3; do
-                wget -q -O $W/zip/$f https://bird.network.cz/download/$f 2>/dev/null \
-                  || curl -fsSL -A 'Wget/1.21' -o $W/zip/$f https://bird.network.cz/download/$f
+                wget -nv -O $W/zip/$f https://bird.network.cz/download/$f 2>&1 | tail -2 >&2
+                gzip -t $W/zip/$f 2>/dev/null || curl -fsSL -A 'Wget/1.21' -o $W/zip/$f https://bird.network.cz/download/$f
                 gzip -t $W/zip/$f 2>/dev/null && break; rm -f $W/zip/$f; sleep 5
               done
               [ -s $W/zip/$f ] || { echo "bird FAILED (could not download $f from https://bird.network.cz/download/)"; fail=1; continue 2; }
