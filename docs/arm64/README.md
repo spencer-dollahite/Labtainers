@@ -125,7 +125,32 @@ re-pushed as manifest lists and is a decision for the maintainer.
 
 ## Testing
 
-What was run for this branch, and how.  The development host is x86_64, so arm64 containers ran
+### Native arm64
+
+On an arm64 Ubuntu 24.04 machine (Docker with BuildKit, cgroup v2) `tools/build-bases.sh` built
+the 25 base images, and `tools/labrun.py` with `tools/gradeall.py` then built, started, checked,
+stopped and graded every lab that is not listed in `config/x86-only-labs.txt`.  Per-lab results
+are in `LAB-STATUS.md` and `lab-runs.csv`.
+
+* 63 labs built, started with every container up, and stopped with an archive.
+* telnetlab, wireshark-intro, pubkey and network-basics were taken through their graded steps
+  (`tools/steps/`): gradelab with the arm64 grader (`labtainer.grader2`) shows 3 of 3, 1 of 1,
+  the three visited sites, and 2 of 2 goals.  The host is cgroup v2, so for telnetlab
+  `rsyslogd`, `xinetd` and `sshd` were started by hand in the server.
+* Ubuntu 20.04 containers report a running systemd.  The systemd state of Ubuntu 16.04 and
+  CentOS 7 containers was not judged on that host (see Host requirement).
+* Not built there: softplc2 (now listed as x86_64 only), and remote-dns, sql-inject, mariadbtst,
+  pcap-lib and netflow for reasons that are not specific to arm64 (see `LAB-STATUS.md`).
+* The BIRD sources are fetched from the address in `create_bird_image.sh` and, when that refuses
+  the download, from `bird.nic.cz`.
+
+On x86_64 with this branch, telnetlab, wireshark-intro and network-basics were built on the
+published amd64 bases, taken through the same steps and graded with the published grader: 3 of 3,
+1 of 1 and 2 of 2 goals.
+
+### Emulated arm64 (earlier)
+
+The development host is x86_64, so arm64 containers ran
 under qemu-user emulation (`DOCKER_DEFAULT_PLATFORM=linux/arm64`); that host boots with cgroup v2
 only, so the host requirement above was not met there for Ubuntu 16.04 containers on either
 architecture.
@@ -148,5 +173,4 @@ architecture.
   emulation, not of arm64.
 * `arm64-appliance/lab-test.sh` runs telnetlab end to end inside the arm64 appliance, where the
   kernel is arm64 and the cgroup v1 hierarchy is present.
-* The remaining labs marked as-is in `LAB-STATUS.md` were classified from their Dockerfiles and
-  base images; they were not each built and run.
+* `arm64-appliance/lab-test.sh` has not been run yet: no appliance has been built.
