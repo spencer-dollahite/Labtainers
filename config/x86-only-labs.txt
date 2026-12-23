@@ -18,4 +18,5 @@ metasploit : its target system is a 32-bit x86 system image
 plc-traffic : GrassMarlin is distributed for x86-64 only
 printf : the exercise studies the 32-bit x86 stack
 retlibc : the exercise uses 32-bit x86 programs
+softplc2 : its HMI needs python-wxgtk2.8, which the package archive named in its Dockerfile provides for x86 only
 strace : the exercise studies x86-64 system calls of a prebuilt x86-64 program
