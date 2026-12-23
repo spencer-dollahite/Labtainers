@@ -38,6 +38,9 @@ for n in (1,2):
     archs=[run("docker image inspect -f '{{.Architecture}}' %s" % i)[1].strip() for i in im]
     if len(im)>=len(conts) and all(a==arch for a in archs): ok=True; break
 r['built']=ok; r['images']=len(images())
+if not ok:
+    try: L('end of logs/docker_build.log', open(W+'/logs/docker_build.log', errors='replace').read()[-5000:])
+    except Exception as e: L('logs/docker_build.log', str(e))
 if ok:
     sizes={}
     for i in images(): sizes[i]=run("docker image inspect -f '{{.Size}}' %s" % i)[1].strip()
