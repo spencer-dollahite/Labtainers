@@ -16,6 +16,8 @@ ALL="ubuntu-systemd base network network.ssh wireshark firefox tap mysql java bi
      centos-systemd centos centos.xtra lamp lamp.xtra ldap ldap-client mariadb"
 [ $# -gt 0 ] && ALL="$*"
 mkdir -p $W/system/var/run/sshd
+# where the BIRD sources come from; the first is the one create_bird_image.sh names
+BIRD_URLS=${BIRD_URLS:-"https://bird.network.cz/download https://bird.nic.cz/download"}
 fail=0
 for name in $ALL; do
   df=Dockerfile.labtainer.$name; args="--build-arg registry=$R"
@@ -28,11 +30,13 @@ for name in $ALL; do
               gzip -t $W/zip/$f 2>/dev/null && continue
               rm -f $W/zip/$f
               for n in 1 2 3; do
-                wget -nv -O $W/zip/$f https://bird.network.cz/download/$f 2>&1 | tail -2 >&2
-                gzip -t $W/zip/$f 2>/dev/null || curl -fsSL -A 'Wget/1.21' -o $W/zip/$f https://bird.network.cz/download/$f
+                for u in $BIRD_URLS; do
+                  wget -nv -O $W/zip/$f $u/$f 2>&1 | tail -2 >&2
+                  gzip -t $W/zip/$f 2>/dev/null && break
+                done
                 gzip -t $W/zip/$f 2>/dev/null && break; rm -f $W/zip/$f; sleep 5
               done
-              [ -s $W/zip/$f ] || { echo "bird FAILED (could not download $f from https://bird.network.cz/download/)"; fail=1; continue 2; }
+              [ -s $W/zip/$f ] || { echo "bird FAILED (could not download $f from $BIRD_URLS)"; fail=1; continue 2; }
             done ;;
     ubuntu-systemd|ubuntu-systemd2|centos-systemd) args="" ;;
   esac
