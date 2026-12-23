@@ -1,0 +1,59 @@
+# Labtainers arm64 appliance
+
+Scripts that build an arm64 Ubuntu 24.04 desktop VM mirroring the stock Labtainers appliance
+(default GNOME desktop, user `student`, Labtainers under `~/labtainer`, the labtainer-student
+terminal at login), packaged for Apple Silicon as a UTM bundle and a VirtualBox OVA, each with a
+`.sha256`.  The framework installed is this repository at the commit the build runs from, since
+arm64 support is not in a release (see `docs/arm64/README.md`).
+
+## Build
+
+    sudo apt-get install qemu-utils cloud-guest-utils zerofree uuid-runtime libarchive-tools curl git
+    # on an x86_64 host also: qemu-user-static (the chroot then runs emulated; allow several hours)
+    arm64-appliance/seed-images.sh ~/labtainer-arm64-appliance/seed telnetlab wireshark-intro pubkey   # optional
+    arm64-appliance/build.sh all
+
+Artifacts land in `$OUT` (default `~/labtainer-arm64-appliance/out`):
+`labtainer-arm64.utm.zip`, `labtainer-arm64.ova`, their `.sha256`, `README.txt`, and the
+intermediate `labtainer-arm64.qcow2`.
+
+| Script | Purpose |
+| --- | --- |
+| `build.sh` | stages: `payload` (distribution layout from git, Guest Additions, cloud image), `provision` (chroot install), `finalize` (seed images, EFI fallback, compress), `check`, `package` |
+| `provision-inner.sh` | runs in the chroot: GNOME desktop, Docker, the framework's python venv, user, Labtainers layout, kernel parameter, first-boot image loader |
+| `fetch-guest-additions.sh`, `vbox-guest-additions.sh` | VirtualBox Guest Additions (checksum-verified ISO; modules built for the appliance kernel) |
+| `build-utm.py`, `build-ova.sh` | packaging |
+| `seed-images.sh` | `docker save` of locally built arm64 lab, base and grader images for first-boot loading |
+| `check-appliance.sh` | static checks of the built disk |
+| `boot-test.sh`, `lab-test.sh` | boot the result under QEMU, report the desktop state, optionally run a lab in it |
+
+## VM settings
+
+| | UTM bundle | VirtualBox OVA |
+| --- | --- | --- |
+| Network | Emulated VLAN (NAT), virtio-net | NAT |
+| Clipboard | sharing on; `spice-vdagent` in the guest | bidirectional; Guest Additions in the guest |
+| Display | `virtio-gpu-pci` (no GPU acceleration), dynamic resolution | VMSVGA, 128 MB |
+| Disk | VirtIO, qcow2 | VirtIO SCSI, stream-optimized VMDK |
+| Firmware | UEFI | EFI |
+| CPU / memory / disk | 4 / 8 GB / 60 GB (`CPUS`, `MEM_MB`, `DISK_GB`) | same |
+
+## How it mirrors the stock appliance, and where it differs
+
+Same: Ubuntu desktop with GNOME and gdm3; user `student` / `password123` in the `sudo` and
+`docker` groups; Docker CE from Docker's apt repository; `/opt/labtainer/venv`; the `.bashrc`
+lines, links and login terminal that `install-labtainer.sh`, `install-docker-ubuntu.sh` and
+`vm-profile-add.sh` create; `systemd.unified_cgroup_hierarchy=0` on the kernel command line.
+
+Different, each because the build or arm64 requires it:
+
+* The install steps are replayed in a chroot instead of running `install-labtainer.sh`, which
+  starts Docker, pulls images and reboots.
+* The session is X11 (`WaylandEnable=false`), with automatic login.  The SPICE and VirtualBox
+  clipboard agents work on Xorg.
+* Firefox is Mozilla's apt package; the Ubuntu package installs a snap, which a chroot cannot do.
+* No update is scheduled at first login and `update-labtainer.sh` must not be run: it installs
+  the amd64 release over the arm64-capable tree.
+* `ARM64_REGISTRY` is set, and arm64 images are loaded from `/var/lib/labtainer-seed` at first
+  boot, since none are published.
+* `dns-add.py` and `pull-all.sh` are not run.

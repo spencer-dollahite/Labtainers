@@ -1,0 +1,171 @@
+#!/bin/bash
+#
+# Build the Labtainers arm64 appliance: an Ubuntu 24.04 arm64 desktop VM (default GNOME) with
+# Labtainers installed as on the stock x86 appliance, packaged as a UTM bundle and a VirtualBox OVA.
+#
+#   ./build.sh all            payload, provision, finalize, check, package
+#   ./build.sh <stage>        one of: payload provision finalize check package
+#
+# Runs on an arm64 Linux host, or on an x86_64 host with qemu-user-static registered in
+# binfmt_misc (the chroot then runs under emulation and the provision stage takes hours).
+# Needs: sudo, qemu-utils (qemu-img, qemu-nbd), cloud-guest-utils (growpart), e2fsprogs,
+# zerofree, curl, git, python3, uuid-runtime, and bsdtar or isoinfo.
+#
+#   WORK      build directory                         (default ~/labtainer-arm64-appliance)
+#   OUT       where the artifacts are written         (default $WORK/out)
+#   NAME      artifact base name                      (default labtainer-arm64)
+#   DISK_GB / MEM_MB / CPUS   VM defaults             (default 60 / 8192 / 4)
+#   SEED_DIR  directory of "docker save" tar files of arm64 images, loaded into Docker at
+#             first boot (default $WORK/seed; may be empty or absent).  See seed-images.sh
+#   ARM64_REGISTRY  value of ARM64_REGISTRY in the appliance's labtainer.config
+#             (default labtainers-arm64; see docs/arm64/README.md)
+#   NBD       nbd device used to mount the disk       (default /dev/nbd2)
+#
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
+STAGE="${1:-all}"
+WORK="${WORK:-$HOME/labtainer-arm64-appliance}"; OUT="${OUT:-$WORK/out}"
+NAME="${NAME:-labtainer-arm64}"
+DISK_GB="${DISK_GB:-60}"; MEM_MB="${MEM_MB:-8192}"; CPUS="${CPUS:-4}"
+SEED_DIR="${SEED_DIR:-$WORK/seed}"
+ARM64_REGISTRY="${ARM64_REGISTRY:-labtainers-arm64}"
+NBD="${NBD:-/dev/nbd2}"
+IMG_URL="${IMG_URL:-https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-arm64.img}"
+PAY="$WORK/payload"; VM="$WORK/vm"; MNT="$VM/mnt"; DISK="$VM/$NAME.qcow2"
+export OUT NAME DISK_GB MEM_MB CPUS
+log(){ echo "=== $(date -u +%FT%TZ) $*"; }
+mkdir -p "$WORK" "$OUT" "$PAY" "$VM"
+
+case "$(uname -m)" in
+  aarch64) ;;
+  *) [ -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ] || { echo "not an arm64 host and qemu-aarch64 is not registered in binfmt_misc (install qemu-user-static)"; exit 1; } ;;
+esac
+
+attach(){
+  sudo modprobe nbd max_part=16
+  sudo qemu-nbd --discard=unmap --detect-zeroes=unmap -c "$NBD" "$DISK"; sleep 2; sudo partprobe "$NBD" 2>/dev/null || true; sleep 1
+  mkdir -p "$MNT"
+  sudo e2fsck -fp "${NBD}p1" >/dev/null || true; sudo e2fsck -fp "${NBD}p16" >/dev/null || true
+  # self-bind and make private, so nothing mounted beneath leaks into other mount namespaces
+  sudo mount --bind "$MNT" "$MNT"; sudo mount --make-rprivate "$MNT"
+  sudo mount "${NBD}p1" "$MNT"
+  sudo mount "${NBD}p16" "$MNT/boot"
+  sudo mount "${NBD}p15" "$MNT/boot/efi"
+  sudo mount -t proc proc "$MNT/proc"
+  sudo mount --rbind /sys "$MNT/sys"; sudo mount --make-rslave "$MNT/sys"
+  sudo mount --rbind /dev "$MNT/dev"; sudo mount --make-rslave "$MNT/dev"
+  sudo mkdir -p "$MNT/mnt"; sudo mount --bind "$PAY" "$MNT/mnt"
+}
+detach(){
+  sync
+  for d in mnt dev sys proc boot/efi boot; do sudo umount -R "$MNT/$d" 2>/dev/null || sudo umount -l "$MNT/$d" 2>/dev/null || true; done
+  sudo umount "$MNT" 2>/dev/null || sudo umount -l "$MNT" 2>/dev/null || true
+  sudo umount "$MNT" 2>/dev/null || true
+  sudo qemu-nbd -d "$NBD" >/dev/null
+}
+
+stage_payload(){
+  log "payload: the Labtainers distribution layout from this repository (commit $(git -C "$REPO" rev-parse --short HEAD))"
+  rm -rf "$PAY/trunk"; mkdir -p "$PAY/trunk/labs"
+  # the same directories distrib/mkdist.sh puts in labtainer.tar
+  git -C "$REPO" archive HEAD README.md config setup_scripts docs tool-src distrib/skip-labs \
+      scripts/labtainer-student scripts/labtainer-instructor labpacks | tar -x -C "$PAY/trunk"
+  for lab in $(git -C "$REPO" ls-files labs | cut -d/ -f2 | uniq); do
+    for d in config instr_config docs bin; do
+      if [ -n "$(git -C "$REPO" ls-files "labs/$lab/$d" | head -1)" ]; then
+        git -C "$REPO" archive HEAD "labs/$lab/$d" | tar -x -C "$PAY/trunk"
+      fi
+    done
+  done
+  git -C "$REPO" rev-parse HEAD > "$PAY/trunk/.arm64-appliance-commit"
+  cp "$HERE/provision-inner.sh" "$HERE/vbox-guest-additions.sh" "$HERE/README-appliance.txt" "$PAY/"
+  echo "$ARM64_REGISTRY" > "$PAY/arm64_registry"
+  "$HERE/fetch-guest-additions.sh" "$PAY"
+  if [ ! -f "$VM/noble-server-cloudimg-arm64.img" ]; then
+    log "download the Ubuntu 24.04 arm64 cloud image"
+    curl -fsSL -o "$VM/noble-server-cloudimg-arm64.img.part" "$IMG_URL"
+    mv "$VM/noble-server-cloudimg-arm64.img.part" "$VM/noble-server-cloudimg-arm64.img"
+  fi
+}
+
+stage_provision(){
+  log "provision: prepare the disk (${DISK_GB}G)"
+  qemu-img convert -O qcow2 "$VM/noble-server-cloudimg-arm64.img" "$DISK"
+  qemu-img resize -q "$DISK" "${DISK_GB}G"
+  sudo modprobe nbd max_part=16
+  sudo qemu-nbd -c "$NBD" "$DISK"; sleep 2; sudo partprobe "$NBD" 2>/dev/null || true; sleep 1
+  sudo growpart "$NBD" 1
+  sudo e2fsck -fp "${NBD}p1" >/dev/null || true
+  sudo resize2fs "${NBD}p1"
+  sudo qemu-nbd -d "$NBD" >/dev/null; sleep 1
+  attach; trap detach EXIT
+  # name resolution inside the chroot: the image's resolv.conf is a symlink to the resolved stub
+  sudo mv "$MNT/etc/resolv.conf" "$MNT/etc/resolv.conf.image"
+  sudo cp -L /etc/resolv.conf "$MNT/etc/resolv.conf"
+  log "provision: install inside the arm64 chroot"
+  sudo chroot "$MNT" /bin/bash /mnt/provision-inner.sh
+  sudo rm -f "$MNT/etc/resolv.conf"; sudo mv "$MNT/etc/resolv.conf.image" "$MNT/etc/resolv.conf"
+  sudo df -h "$MNT" | tail -1
+  trap - EXIT; detach
+  log "provision done"
+}
+
+stage_finalize(){
+  attach; trap detach EXIT
+  if ls "$SEED_DIR"/*.tar >/dev/null 2>&1; then
+    sudo mkdir -p "$MNT/var/lib/labtainer-seed"
+    for t in "$SEED_DIR"/*.tar; do log "seed image $(basename "$t")"; sudo cp "$t" "$MNT/var/lib/labtainer-seed/"; done
+  else
+    log "no image tar files in $SEED_DIR: the appliance ships with an empty Docker image store"
+  fi
+  # Boot on EFI firmware with empty NVRAM (a fresh VirtualBox import).  The cloud image has shim
+  # as the removable-media fallback (/EFI/BOOT/BOOTAA64.EFI) but no grub beside it.
+  if [ -f "$MNT/boot/efi/EFI/ubuntu/grubaa64.efi" ]; then
+    sudo cp -a "$MNT/boot/efi/EFI/ubuntu/grubaa64.efi" "$MNT/boot/efi/EFI/BOOT/grubaa64.efi"
+  fi
+  # If the firmware still lands in the UEFI Shell, it runs \startup.nsh after a countdown.
+  printf '%s\n' \
+    '@echo -off' \
+    'echo "Labtainers: chainloading GRUB from the EFI system partition"' \
+    'for %m run (0 9)' \
+    '  if exist fs%m:\EFI\ubuntu\grubaa64.efi then' \
+    '    fs%m:' \
+    '    \EFI\ubuntu\grubaa64.efi' \
+    '  endif' \
+    'endfor' \
+    'echo "startup.nsh: no filesystem with \EFI\ubuntu\grubaa64.efi (run: map -r)"' \
+    | sudo tee "$MNT/boot/efi/startup.nsh" >/dev/null
+  sudo fstrim -v "$MNT/boot" || true; sudo fstrim -v "$MNT" || true
+  trap - EXIT; detach
+  sudo qemu-nbd --discard=unmap --detect-zeroes=unmap -c "$NBD" "$DISK"; sleep 2; sudo partprobe "$NBD" 2>/dev/null || true; sleep 1
+  sudo zerofree "${NBD}p1" || true; sudo zerofree "${NBD}p16" || true
+  sudo qemu-nbd -d "$NBD" >/dev/null; sleep 1
+  log "finalize: compress to $OUT/$NAME.qcow2"
+  qemu-img convert -c -O qcow2 "$DISK" "$OUT/$NAME.qcow2"
+  (cd "$OUT" && sha256sum "$NAME.qcow2" > "$NAME.qcow2.sha256")
+  log "finalize done"
+}
+
+stage_package(){
+  log "package: stream-optimized VMDK"
+  qemu-img convert -O vmdk -o subformat=streamOptimized "$OUT/$NAME.qcow2" "$OUT/$NAME-disk1.vmdk"
+  "$HERE/build-ova.sh"
+  python3 "$HERE/build-utm.py"
+  rm -f "$OUT/$NAME-disk1.vmdk" "$OUT/$NAME.ovf" "$OUT/$NAME.mf"
+  cp "$HERE/README-appliance.txt" "$OUT/README.txt"
+  (cd "$OUT" && ls -la && cat ./*.sha256)
+}
+
+stage_check(){ NBD="$NBD" "$HERE/check-appliance.sh" "$OUT/$NAME.qcow2"; }
+
+case "$STAGE" in
+  payload)   stage_payload ;;
+  provision) stage_provision ;;
+  finalize)  stage_finalize ;;
+  package)   stage_package ;;
+  check)     stage_check ;;
+  all)       stage_payload; stage_provision; stage_finalize; stage_check; stage_package ;;
+  *) echo "usage: $0 [all|payload|provision|finalize|check|package]"; exit 2 ;;
+esac
+log "$STAGE: complete"
