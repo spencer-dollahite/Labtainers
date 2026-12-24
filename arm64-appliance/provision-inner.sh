@@ -24,7 +24,7 @@ apt-get -y -q install ca-certificates curl gnupg
 
 # ---- Docker, as setup_scripts/install-docker-ubuntu.sh (repository for this architecture)
 install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+curl -fsSL --retry 5 --retry-all-errors https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
 apt-get update -q
 apt-get -y -q install docker-ce
@@ -33,7 +33,7 @@ apt-get -y -q install docker-ce
 #      framework uses on the host (xterm, gnome-terminal, xhost, the python venv, openssh-server)
 #      Firefox comes from the Mozilla apt repository: Ubuntu's firefox package installs a snap,
 #      which cannot be done in a chroot (the same repository Dockerfile.labtainer.firefox3 uses).
-curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc
+curl -fsSL --retry 5 --retry-all-errors https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc
 echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list
 printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
 apt-get update -q
