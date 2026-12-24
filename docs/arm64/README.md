@@ -173,4 +173,14 @@ architecture.
   emulation, not of arm64.
 * `arm64-appliance/lab-test.sh` runs telnetlab end to end inside the arm64 appliance, where the
   kernel is arm64 and the cgroup v1 hierarchy is present.
-* `arm64-appliance/lab-test.sh` has not been run yet: no appliance has been built.
+* An appliance was built on 2026-12-24 with `LABTAINER_SOURCE=upstream` (upstream release
+  v1.4.4o, no file of this branch inside) and booted under QEMU system emulation on an x86_64
+  host: kernel command line and cgroup v1 hierarchy, Docker on cgroup v1, the gdm X11 session
+  of `student`, NAT, and `labtainer` on the PATH were confirmed by `upstream-test.sh`.  That
+  emulation was too slow to judge the GNOME desktop on screen or to reach Docker Hub over TLS.
+* The commands in `arm64-appliance/README-appliance.txt` that replace the upstream tree with a
+  checkout of this branch were run in that VM: clone, `ARM64_REGISTRY`, the `capinout.aarch64`
+  build and a later `git pull` worked.  A lab start from the registry was not reached there.
+* `arm64-appliance/lab-test.sh` (labs with systemd on cgroup v1 inside the appliance, telnetlab
+  graded) has not completed in a VM: under that emulation the first-boot image load did not
+  finish.  It needs an arm64 host or real hardware.
