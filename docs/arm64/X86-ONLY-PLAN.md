@@ -248,7 +248,10 @@ user-supplied-format line (\`printf(user_input)\`) is kept as the bridge to \`fo
 on AArch64 the "extra" conversions read x1-x7 then the stack.  Graded as upstream printf is, on the
 student's gdb session output (\`gdb.stdout\` line count); no exploitation, a gdb/calling-convention
 lab.  gdb runs natively in the container (QEMU user-mode has no ptrace, so this lab is validated on
-the native arm64 runner, not under emulation).
+the native arm64 runner, not under emulation).  PROVEN: run 51520157671, PASS graded, goals 1/1
+(observed), solved (PRINTF_SOLVED); gdb on real arm64 showed x1=0xd=var1 at the first printf, x2 ->
+"my dog has fleas" at the second, and x2-x7 = 101-106 at show() entry.  (The initial run graded 0/1
+because upstream's value_sum/LINE_COUNT is not a boolean pass; switched to a boolean goal.)
 
 ### ghidra - route (c), PLANNED
 Server container runs cadet01, an i386 ELF, which the student reverse-engineers in Ghidra on the
