@@ -33,12 +33,12 @@ t "capinout.aarch64 is an arm64 executable" sh -c "file $T/scripts/labtainer-stu
 t "LABTAINER_DIR in .bashrc"                grep -q 'LABTAINER_DIR=/home/student/labtainer/trunk' $H/.bashrc
 t "login terminal autostart"                test -f $H/.config/autostart/gnome-terminal.desktop
 t "no scheduled update (.doupdate absent)"  test ! -e $H/labtainer/.doupdate
-t "cgroup v1 kernel parameter in grub.cfg"  grep -q 'systemd.unified_cgroup_hierarchy=0' $M/boot/grub/grub.cfg
+t "cgroup v1 kernel parameter in grub.cfg"  sudo grep -q 'systemd.unified_cgroup_hierarchy=0' $M/boot/grub/grub.cfg
 t "spice-vdagent (UTM clipboard, resize)"   test -x $M/usr/bin/spice-vdagent
 t "qemu-guest-agent"                        test -x $M/usr/sbin/qemu-ga
 t "VirtualBox Guest Additions modules"      sh -c "ls $M/lib/modules/*/misc/vboxguest.ko*"
 t "VBoxClient autostart (clipboard)"        test -f $M/etc/xdg/autostart/vboxclient.desktop
-t "NetworkManager renders the network"      grep -q 'renderer: NetworkManager' $M/etc/netplan/01-network-manager-all.yaml
+t "NetworkManager renders the network"      sudo grep -q 'renderer: NetworkManager' $M/etc/netplan/01-network-manager-all.yaml
 t "machine-id empty (minted per clone)"     test ! -s $M/etc/machine-id
 t "EFI fallback loader has grub beside it"  test -f $E/EFI/BOOT/BOOTAA64.EFI -a -f $E/EFI/BOOT/grubaa64.efi
 t "startup.nsh on the EFI partition"        grep -q grubaa64 $E/startup.nsh
