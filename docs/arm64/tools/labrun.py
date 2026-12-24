@@ -79,6 +79,22 @@ if ok:
         hs=[l.split(':',1)[1].strip() for l in o.split('\n') if l.startswith('HAND-STARTED:')]
         if hs: r['hand_started']=hs
     else: r['steps']='none'
+    # Optional scripted solution (docs/arm64/solutions/<lab>.sh): drive the lab's
+    # own exploit/solution inside the grade container and record the outcome.  Only
+    # meaningful on a native arm64 kernel (set-uid and ptrace do not work under
+    # qemu-user emulation).  A "SOLVED" line in its output means it succeeded.
+    solpath = W+'/docs/arm64/solutions/%s.sh' % lab
+    if up and os.path.exists(solpath):
+        gc=[l.split()[1] for l in open(W+'/labs/%s/config/start.config'%lab) if l.strip().startswith('GRADE_CONTAINER')]
+        gcont = gc[0] if gc else conts[0]
+        cname = next((c for c in up if c.split('.')[1]==gcont), up[0])
+        suser = run("docker exec %s sh -c 'ls /home | head -1'" % cname)[1].strip()
+        run('docker cp %s %s:/tmp/solution.sh' % (solpath, cname))
+        rc,o=run("docker exec %s su - %s -c 'bash /tmp/solution.sh'" % (cname, suser), 420)
+        L('solution rc=%s'%rc, o[-6000:])
+        import re as _re
+        r['solved'] = bool(_re.search(r'(?<![A-Z])[A-Z]+_SOLVED\b', o))
+        r['solution_tail'] = o[-1500:]
     rc,o=run('timeout -k 10 600 ./bin/stoplab %s' % lab, 640); L('stop rc=%s'%rc, o[-3000:])
     labs=[f for f in glob.glob(os.path.expanduser('~/labtainer_xfer/%s/*.lab' % lab)) if 'walkthrough' not in f]
     r['stopped']= len(labs)>0
@@ -88,4 +104,4 @@ if ok:
     if not keep:
         for i in images(): run('docker rmi -f %s %s.tmp' % (i,i))
 open('%s/results-%s.jsonl' % (S, arch),'a').write(json.dumps(r)+'\n')
-print(json.dumps({k:v for k,v in r.items() if k not in ('state','image_bytes','steps_tail')}))
+print(json.dumps({k:v for k,v in r.items() if k not in ('state','image_bytes','steps_tail','solution_tail')}))

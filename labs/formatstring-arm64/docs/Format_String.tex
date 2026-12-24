@@ -1,0 +1,180 @@
+\input{header}
+
+\lhead{\bfseries Format-String Vulnerability Lab (AArch64)}
+
+\def \code#1 {\fbox{\scriptsize{\texttt{#1}}}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE Format-String Vulnerability Lab (AArch64)}
+\end{center}
+
+\copyrightnotice
+
+\section{Lab Overview}
+
+The learning objective of this lab is first-hand experience with a format-string
+vulnerability on the 64-bit ARM (AArch64) architecture.  A format-string
+vulnerability arises when a program passes untrusted input as the format argument
+of a function in the \texttt{printf} family.  The conversions in a format string
+read, and with \texttt{\%n} write, the arguments that follow it; when the attacker
+controls the format string, the attacker controls those reads and writes.  This
+lab gives a program with such a vulnerability; the tasks are to crash it, to read
+a value it did not mean to disclose, and to change a value in its memory.
+
+This lab is the AArch64 counterpart of the SEED format-string lab.  The
+vulnerability is the same idea as on x86, but how \texttt{printf} obtains its
+variadic arguments, and therefore how a format string reaches them, follows the
+AArch64 calling convention and is treated directly here.  AArch64 has a single
+64-bit model; there is no 32-bit mode and no \texttt{-m32} compiler switch.
+
+\section{Lab Environment}
+
+Start the lab from your Labtainer working directory:
+\begin{verbatim}
+    labtainer formatstring-arm64
+\end{verbatim}
+A terminal with a bash shell opens.  The vulnerable program \texttt{vul\_prog} and
+the helper \texttt{build\_string.py} are in your home directory; \texttt{vul\_prog}
+is compiled for you when the lab starts.
+
+\paragraph{Address Space Layout Randomization (ASLR).}
+Linux randomizes the base of the stack and heap.  Disable it while you develop the
+attack:
+\begin{verbatim}
+    sudo sysctl -w kernel.randomize_va_space=0
+\end{verbatim}
+A later task turns it back on (value \texttt{2}) so you can see what changes.
+
+\section{How printf reads its arguments on AArch64}
+
+The AArch64 procedure-call standard passes the first eight integer or pointer
+arguments in registers \texttt{x0}--\texttt{x7}.  For \texttt{printf} the format
+string is the first argument, in \texttt{x0}; the values consumed by the
+conversions are taken, in order, from \texttt{x1}, \texttt{x2}, \ldots, \texttt{x7}
+and then from the stack.  A call such as
+\begin{verbatim}
+    printf(user_input);
+\end{verbatim}
+passes no arguments after the format string, so every conversion in
+\texttt{user\_input} reads whatever those registers and stack slots happen to hold.
+The first seven conversions read \texttt{x1}--\texttt{x7} (caller-saved scratch);
+the eighth and later read successive 8-byte slots of the stack, where the
+program's own locals live, including the buffer that holds \texttt{user\_input}.
+
+\paragraph{Positional conversions.}
+A conversion may name its argument by position: \texttt{\%n\$x} uses the
+\texttt{n}-th argument.  \texttt{\%1\$p} prints the first (\texttt{x1}),
+\texttt{\%8\$p} the eighth (the first stack slot), and so on.  Positional
+conversions let you reach a chosen slot without printing the ones before it.
+
+\section{The Vulnerable Program}
+
+\begin{verbatim}
+int main(int argc, char *argv[])
+{
+    char user_input[100];
+    int *secret;
+    ...
+    secret = (int *) malloc(2*sizeof(int));
+    secret[0] = SECRET1; secret[1] = SECRET2;
+
+    printf("secret[1]'s address is %p (on heap)\n", (void *)&secret[1]);
+    ...
+    scanf("%d", &int_input);
+    scanf("%s", user_input);
+
+    printf(user_input);                 /* the vulnerability */
+
+    printf("The original secrets: 0x%x -- 0x%x\n", SECRET1, SECRET2);
+    printf("The new secrets:      0x%x -- 0x%x\n", secret[0], secret[1]);
+}
+\end{verbatim}
+
+\noindent
+The program prints the heap addresses of \texttt{secret[0]} and \texttt{secret[1]},
+reads an integer and then a string, and uses the string as a format string.  The
+value \texttt{secret[1]} is a small number in the range \texttt{0x41}--\texttt{0x5a}
+(a printable ASCII letter); you do not know it, and the last two lines let you
+confirm whether you read or changed it.
+
+\section{Finding your input on the stack}
+
+Before you can read or write through the format string, find which argument slot
+holds the start of your own input.  Enter a known 8-byte marker followed by a run
+of positional-free \texttt{\%p} conversions, and see which one prints the marker.
+For the integer prompt enter any value; for the string enter:
+\begin{verbatim}
+    BBBBBBBB|%p|%p|%p|%p|%p|%p|%p|%p|%p|%p|%p|%p
+\end{verbatim}
+The eight bytes \texttt{BBBBBBBB} are \texttt{0x4242424242424242}.  Count the
+\texttt{\%p} outputs until one prints \texttt{0x4242424242424242}; that count is the
+argument slot of your input (call it \texttt{K0}).  Keep the string shorter than
+100 bytes so it fits \texttt{user\_input}.
+
+\section{Task 1: Crash the program}
+
+A conversion that treats an argument as a pointer and follows it will fault when
+the argument is not a valid address.  \texttt{\%s} dereferences its argument as a
+string, and \texttt{\%n} writes through it.  Feed a string of several such
+conversions and observe the crash (a segmentation fault, or a detected stack
+smashing).  Explain, in terms of the registers and stack slots above, why it
+faults.
+
+\section{Task 2: Read the secret}
+
+\texttt{secret[1]} lives on the heap, at an address the program prints.  Place that
+address in your format string and read the byte it points at with \texttt{\%s}.
+Because an AArch64 address ends in two zero bytes, you cannot type it before the
+conversions (\texttt{scanf} and \texttt{printf} would stop at the first zero byte);
+put the address at the \emph{end} of the payload, after the conversion that uses
+it.  The helper \texttt{build\_string.py} does this for you: set \texttt{K0}, set
+\texttt{ADDR} to \texttt{secret[1]}'s address, set \texttt{ACTION = 'leak'}, run it,
+and feed the result:
+\begin{verbatim}
+    python3 build_string.py
+    ./vul_prog < mystring
+\end{verbatim}
+The printed line is the ASCII character whose code is \texttt{secret[1]}.
+
+\mybox{\textbf{Why the address goes last.}  The helper puts the conversions first
+and the 8-byte address at a slot-aligned offset at the end.  \texttt{printf}
+processes the conversions, and the \texttt{\%n\$s} (or \texttt{\%n\$n}) names the
+slot that holds the address; the trailing zero bytes of the address are reached
+only afterwards, so they do no harm.}
+
+\section{Task 3: Change the secret}
+
+Use \texttt{\%n} to overwrite \texttt{secret[1]}.  \texttt{\%n} stores the number of
+characters printed so far through the pointer argument.  With
+\texttt{build\_string.py}, set \texttt{ACTION = 'write'} and \texttt{VALUE} to the
+number you want stored (the grader checks for \texttt{0xa}, i.e. \texttt{10}), set
+\texttt{ADDR} to \texttt{secret[1]}'s address, run it, and feed the result:
+\begin{verbatim}
+    python3 build_string.py
+    ./vul_prog < mystring
+\end{verbatim}
+The last line, \texttt{The new secrets:}, shows the changed value.
+
+\section{Task 4: Address randomization}
+
+Turn ASLR back on:
+\begin{verbatim}
+    sudo sysctl -w kernel.randomize_va_space=2
+\end{verbatim}
+The heap address changes between runs, so a fixed address in your payload no longer
+points at \texttt{secret[1]}.  The program still prints the address each run; read
+it from the same run you attack, or describe why a fixed payload fails.
+
+\section{Submission}
+When finished, go to the terminal on your Linux host that started the lab and type:
+\begin{verbatim}
+    stoplab
+\end{verbatim}
+The system prints a path to the zipped results; provide that file to your
+instructor.
+
+\copyrightnotice
+
+\end{document}

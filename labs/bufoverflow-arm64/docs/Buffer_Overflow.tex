@@ -1,0 +1,293 @@
+\input{header}
+
+\lhead{\bfseries Buffer Overflow Vulnerability Lab (AArch64)}
+
+\def \code#1 {\fbox{\scriptsize{\texttt{#1}}}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE Buffer Overflow Vulnerability Lab (AArch64)}
+\end{center}
+
+\copyrightnotice
+
+\section{Lab Overview}
+
+The learning objective of this lab is first-hand experience with a stack
+buffer-overflow vulnerability on the 64-bit ARM (AArch64) architecture.  A buffer
+overflow is the condition in which a program writes past the end of a fixed-size
+buffer.  When the buffer is on the stack, the overrun can reach the saved frame
+record that a function restores before it returns, and so change where the
+program continues.  This lab gives a program with such a vulnerability; the task
+is to craft an input that redirects execution into a function already present in
+the program, and then to observe the protections that make the attack harder.
+
+The function you redirect into is reached by overwriting a saved return address,
+a technique called return-to-function, a form of code reuse.  Code reuse runs
+instructions that are already part of the program.  It is the natural technique
+on AArch64: the alternative, writing new instructions onto the stack and branching
+to them, meets an architectural obstacle described below (the data and instruction
+caches are not kept coherent), while instructions already in the program are
+already visible to the processor's instruction fetch.  The return-to-libc lab,
+\texttt{retlib-arm64}, generalizes the same idea to the C library and to raising
+privilege.
+
+This lab is the AArch64 counterpart of the SEED buffer-overflow lab.  The
+vulnerability and the defenses are the same ideas as on x86, but the machine code,
+the calling convention and the stack layout are those of AArch64 and are treated
+directly here.  AArch64 has a single 64-bit model; there is no 32-bit mode and no
+\texttt{-m32} compiler switch.
+
+\section{Lab Environment}
+
+Start the lab from your Labtainer working directory:
+\begin{verbatim}
+    labtainer bufoverflow-arm64
+\end{verbatim}
+A terminal with a bash shell opens.  The programs below are in your home
+directory and are compiled for you when the lab starts.
+
+\paragraph{Address Space Layout Randomization (ASLR).}
+Linux randomizes the base of the stack, the heap and the shared libraries, which
+makes an address on any of them hard to predict.  It does not move the code of a
+non-position-independent (non-PIE) executable: that code loads at a fixed address
+chosen at link time.  The vulnerable program here is built non-PIE
+(\texttt{gcc -no-pie}), so the address of \texttt{reveal} is fixed and the attack
+is deterministic without disabling ASLR.  Task~2 studies what ASLR does and does
+not protect, and what changes when the program is built position-independent.
+
+\paragraph{The stack-protector (StackGuard).}
+GCC can place a canary between local buffers and the saved frame record and check
+it before returning; an overflow that crosses the canary is detected and the
+program aborts.  The vulnerable program is compiled with the canary disabled:
+\begin{verbatim}
+    gcc -fno-stack-protector ...
+\end{verbatim}
+You will later recompile with \texttt{-fstack-protector} and observe the check.
+
+\paragraph{Executable stack and instruction-cache coherency.}
+A program declares whether its stack is executable; building with
+\texttt{gcc -z execstack} marks it read-write-execute, and on this system the
+stack is then mapped executable.  Even so, writing instructions onto the stack as
+data and branching to them is not reliable on AArch64.  The architecture does not
+keep the data and instruction caches coherent: bytes written by an ordinary store
+(as a buffer overflow writes them) reach the data side, but the instruction fetch
+may read a stale line, and the processor raises an illegal-instruction or a
+segmentation fault.  Making freshly written bytes executable requires a
+cache-maintenance sequence (\texttt{dc cvau} then \texttt{ic ivau}, as emitted by
+\texttt{\_\_builtin\_\_\_clear\_cache}), which a program performs on code it
+generates for itself but which a buffer overflow does not perform.  On x86 the two
+caches are coherent, so the classic inject-and-run attack works there without any
+such step; this is one way AArch64 differs.  This lab therefore uses code reuse,
+which executes instructions already present in the program and so needs neither an
+executable stack nor a cache flush.
+
+\section{Return-to-function (code reuse)}
+
+Rather than inject new instructions, a code-reuse attack sends control to
+instructions the program already contains.  The simplest form overwrites a saved
+return address with the address of a function the program defines but does not
+call on its own.  When the victim function returns, it branches to that address
+and the chosen function runs.
+
+The vulnerable program contains such a function, \texttt{reveal}, which reads the
+protected file and prints it:
+\begin{verbatim}
+    void reveal(void)
+    {
+        char line[256];
+        FILE *f = fopen("/home/ubuntu/.secret", "r");
+        if (f != NULL) {
+            while (fgets(line, sizeof(line), f) != NULL)
+                fputs(line, stdout);
+            fclose(f);
+        }
+        fflush(stdout);
+        exit(0);
+    }
+\end{verbatim}
+Nothing in the normal flow calls \texttt{reveal}; the string appears in the
+program's output only if your overflow sends control to it.
+
+\section{The Vulnerable Program}
+
+\begin{verbatim}
+int bof(FILE *badfile)
+{
+    char buffer[BUFFER_SIZE];
+    fread(buffer, sizeof(char), 1000, badfile);   /* reads past buffer */
+    return 1;
+}
+
+int main(int argc, char* argv[])
+{
+    FILE *badfile = fopen("badfile", "r");
+    bof(badfile);
+    printf("Returned Properly\n");
+    fclose(badfile);
+    return 1;
+}
+\end{verbatim}
+
+\noindent
+\texttt{bof} reads up to 1000 bytes from the file \texttt{badfile} into
+\texttt{buffer}, whose size is smaller than 1000.  The read is not limited to the
+size of the buffer, so a long enough file overruns it.  The program \texttt{stack}
+is not set-uid; the overflow demonstrates control-flow hijacking as your own user.
+Raising privilege from an overflow is the subject of the return-to-libc lab,
+\texttt{retlib-arm64}.
+
+\section{How a return is taken on AArch64}
+
+On AArch64 the return address is held in the link register \texttt{x30}.  A
+function that itself makes calls saves the caller's frame pointer \texttt{x29} and
+the return address \texttt{x30} to its own stack frame on entry, and restores them
+before returning:
+
+\begin{verbatim}
+    stp  x29, x30, [sp, #-N]!     ; save x29, x30 at the BOTTOM of the frame
+    ...                           ; local buffers sit ABOVE the saved pair
+    ldp  x29, x30, [sp], #N       ; restore x29, x30 from the frame
+    ret                           ; branch to the restored x30
+\end{verbatim}
+
+\noindent
+This placement matters, and it differs from the x86 picture.  Disassemble the
+program (\texttt{objdump -d stack}) and look at \texttt{bof}: the \texttt{stp}
+saves \texttt{x29}/\texttt{x30} at the lowest addresses of \texttt{bof}'s frame,
+and \texttt{buffer} is computed at a \emph{higher} address (an \texttt{add x0, sp,
+\#offset} before the call to \texttt{fread}).  The stack grows downward, so
+\texttt{buffer} lies between \texttt{bof}'s own saved pair (below it) and the
+caller's frame (above it).  \texttt{fread} fills \texttt{buffer} toward higher
+addresses, away from \texttt{bof}'s saved \texttt{x30}.
+
+\noindent
+Consequently the overflow does not reach \texttt{bof}'s own return address.  It
+runs up past the top of \texttt{bof}'s frame and into the frame of
+\texttt{main}, overwriting the \texttt{x30} that \texttt{main} saved.
+\texttt{bof} returns normally; the hijack happens one return later, when
+\texttt{main} returns.  You will see \texttt{Returned Properly} printed first, and
+then control transfers to the address you wrote over \texttt{main}'s saved
+\texttt{x30}.
+
+\noindent
+Two quantities therefore locate the saved \texttt{x30} you must overwrite: the
+frame size of \texttt{bof} (from its \texttt{stp}) and the offset of
+\texttt{buffer} within that frame (from the \texttt{add} before \texttt{fread}).
+With \texttt{buffer} at \texttt{sp+off} and \texttt{bof}'s frame \texttt{F} bytes,
+the saved \texttt{x30} of \texttt{main} is \texttt{F+8} bytes above \texttt{sp},
+i.e. \texttt{F+8-off} bytes past the start of \texttt{buffer}.  Keep your input
+just long enough to overwrite those 8 bytes; a longer input would also corrupt
+locals that \texttt{main} uses before it returns (such as the open file handle),
+and the program would fail earlier.
+
+\section{The Exploit}
+
+Your job is to write \texttt{badfile} so that, when \texttt{main} returns, control
+transfers to \texttt{reveal}.  The program \texttt{exploit.c} builds the file; a
+skeleton is provided.  The plan is short:
+
+\begin{enumerate}
+\item Fill the image up to the saved \texttt{x30} with any filler byte (the
+      padding is never executed; it only reaches the saved return address).
+\item Write the 8-byte address of \texttt{reveal} over \texttt{main}'s saved
+      \texttt{x30}, at offset \texttt{F+8-off} past the start of \texttt{buffer}.
+\item Keep the input length to exactly that offset plus 8 bytes.
+\end{enumerate}
+
+\noindent
+Two quantities are needed: the offset to \texttt{main}'s saved \texttt{x30}, and
+the address of \texttt{reveal}.
+
+\paragraph{Finding the offset.}
+Disassemble \texttt{stack} (\texttt{objdump -d stack}): read \texttt{bof}'s frame
+size \texttt{F} from the \texttt{stp} in its prologue, and the offset of
+\texttt{buffer} from the \texttt{add x0, sp, \#off} just before the call to
+\texttt{fread}.  The saved \texttt{x30} to overwrite is \texttt{F+8-off} bytes
+past the start of \texttt{buffer}.
+
+\paragraph{Finding the address of reveal.}
+The program is built non-PIE, so \texttt{reveal} has a fixed address set at link
+time.  Read it straight from the symbol table:
+\begin{verbatim}
+    nm stack | grep reveal
+\end{verbatim}
+or, equivalently, under \texttt{gdb} (break at \texttt{main}, run, then print the
+symbol):
+\begin{verbatim}
+    gdb stack
+    (gdb) break main
+    (gdb) run
+    (gdb) print reveal
+\end{verbatim}
+Both report the same address; use it as the target.  Because the address is fixed
+and does not depend on the environment, the exploit is deterministic.
+
+\mybox{\textbf{High bytes of the address.}  A user-space address on AArch64 fits
+in 48 bits, so the top two bytes of the 8-byte value are zero.  Writing those zero
+bytes is fine here because \texttt{badfile} is read by length, not terminated at
+the first zero byte.  Write the address in little-endian byte order.}
+
+\paragraph{Run the attack.}
+\begin{verbatim}
+    ./exploit        # writes badfile
+    ./stack          # reads badfile; reveal() prints the secret
+    cat /home/ubuntu/.secret   # compare: the same string
+\end{verbatim}
+
+\section{Tasks}
+
+\subsection{Task 1: Redirect control into reveal()}
+With the stack protector off, craft \texttt{badfile} so that when \texttt{stack}
+returns from \texttt{main} it transfers control to \texttt{reveal}.  On success the protected string appears in the program's own
+output; it appears only because your overflow sent control to \texttt{reveal}.
+Confirm it matches the file:
+\begin{verbatim}
+    cat /home/ubuntu/.secret
+\end{verbatim}
+
+\subsection{Task 2: Address randomization and PIE}
+Confirm ASLR is on (the usual default):
+\begin{verbatim}
+    cat /proc/sys/kernel/randomize_va_space      # 2 means on
+\end{verbatim}
+Run your Task~1 attack again.  It still succeeds: ASLR randomizes the stack, the
+heap and the shared libraries, but it does not move the code of a non-PIE
+executable, so the fixed address of \texttt{reveal} is unchanged.  Now rebuild the
+program position-independent and observe the difference:
+\begin{verbatim}
+    gcc -g -o stack -fno-stack-protector -fpie -pie stack.c
+    nm stack | grep reveal       # run a few times with ASLR on
+\end{verbatim}
+With PIE the reported address of \texttt{reveal} moves between runs, so your fixed
+\texttt{badfile} no longer lands reliably.  The script \texttt{whilebash.sh} runs
+\texttt{stack} in a loop; run it and record whether a repeated guess eventually
+lands, and how the behavior differs (for example, repeated crashes reported as
+"core dumped").  Rebuild non-PIE when you are done.
+\begin{verbatim}
+    ./whilebash.sh
+\end{verbatim}
+
+\subsection{Task 3: The stack protector}
+Recompile the vulnerable program with the canary enabled and run your attack
+again:
+\begin{verbatim}
+    gcc -g -o stack -fstack-protector -no-pie stack.c
+    ./stack
+\end{verbatim}
+Observe the message the program prints when the canary check fails, and explain
+why the overflow no longer transfers control to \texttt{reveal}.
+
+\section{Submission}
+When finished, go to the terminal on your Linux host that started the lab and
+type:
+\begin{verbatim}
+    stoplab
+\end{verbatim}
+The system prints a path to the zipped results; provide that file to your
+instructor.
+
+\copyrightnotice
+
+\end{document}

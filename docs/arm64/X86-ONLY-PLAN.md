@@ -1,0 +1,210 @@
+# Labs available for x86_64 only: why, and how arm64 can cover the same material
+
+This document accompanies the arm64 port (issue #298) and the arm64 lab-versions effort
+(issue #299).  The port classified 18 labs in \`labs/\` as x86_64 only and lists them in
+\`config/x86-only-labs.txt\`; on an arm64 host the lab start stops before any pull with the
+one-line reason there.  This document records, for each of the 18, why it is x86_64 only
+(verified by reading the lab, not only the one-line reason), what it teaches, and the
+route by which arm64 hosts can be given the same material.  It then ranks the 18 by
+teaching value against effort and records implementation status.
+
+## Background: what changes on AArch64
+
+The 18 fall into families whose x86 dependence is of different kinds.  The memory-corruption
+family (bufoverflow, buf64, formatstring, format64, retlibc, printf) teaches exploitation
+against a concrete instruction set, calling convention and stack layout; the exercise is real
+only against the architecture the student actually runs.  On AArch64 the relevant facts differ
+from x86 and must be rewritten, not paraphrased:
+
+* There is no 32-bit mode to select; AArch64 has a single 64-bit model.  \`gcc -m32\` does not
+  exist.  A single AArch64 lab therefore covers the material of both the 32-bit (bufoverflow,
+  formatstring) and the 64-bit (buf64, format64) x86 members of its family: on ARM they are one
+  lab.
+* The return address of a non-leaf function is spilled to the stack.  AArch64 holds the return
+  address in the link register x30; a function that itself makes calls (e.g. one that calls
+  \`strcpy\`) saves x29/x30 to its stack frame on entry (\`stp x29, x30, [sp, #-N]!\`) and reloads
+  them in its epilogue (\`ldp x29, x30, [sp], #N\`) before \`ret\`.  Overwriting the saved x30 in
+  that frame therefore does control where the vulnerable function returns, as the saved return
+  address does on x86 (ARM AAPCS64; ARMv8-A frame conventions).  A leaf function that keeps the
+  return address only in x30 has nothing on the stack to overwrite, so the lab's vulnerable
+  function is deliberately non-leaf.
+* Arguments to a syscall are passed in x0-x5 with the syscall number in x8 and \`svc #0\`, not on
+  the stack via \`int 0x80\`.  \`execve\` is syscall 221 on AArch64.  Shellcode and the register
+  setup for a return-to-libc chain are entirely different from x86 and are written fresh.
+* ASLR, stack-protector and executable-stack switches are the same kernel/gcc controls the x86
+  lab uses (\`kernel.randomize_va_space\`, \`-fno-stack-protector\`, \`-z execstack\`); they are kept.
+
+The reverse-engineering and tool families (ghidra, ida, ida2, strace, metasploit, kali-test,
+grassmarlin, plc-traffic, liveforensics) depend not on x86 exploit semantics but on a specific
+program being an x86 binary or an x86-only base image.  Where the tool itself runs on arm64
+(Ghidra is Java; radare2/rizin, strace, nmap, tshark build for arm64) the route is to supply an
+arm64 target or an arm64-capable substitute of equivalent teaching value.  Three labs
+(cgc, cyberciege, grfics) run bodies of x86/Windows binaries that have no arm64 form; they stay
+x86_64 only, and this document says what an arm64 lab of similar material would be.
+
+Sources relied on, cited where used below: the SEED project lab write-ups that these Labtainers
+labs derive from (Du, Syracuse University); the ARM Architecture Procedure Call Standard for the
+64-bit architecture (AAPCS64) and the ARMv8-A instruction set for the calling convention, frame
+layout and syscall interface; the Linux \`unistd\` syscall tables for the aarch64 numbers; and the
+public shellcode-pattern knowledge for AArch64 \`execve("/bin/sh")\`.  No exploit write-up is copied
+verbatim; AArch64 code and manual text in the implemented labs is original.
+
+## Routes
+
+* **(a) same lab, architecture-neutral or dual-architecture** - the dependency is incidental; the
+  smallest change makes the one lab id build and grade on both architectures, and it is removed
+  from \`config/x86-only-labs.txt\`.
+* **(b) AArch64 sibling with the same objectives** - the exercise is inherently
+  architecture-specific; a new lab id (\`<lab>-arm64\`) carries AArch64 code, addresses, manual and
+  grading.  The x86 lab's x86-only message is updated to name the sibling.
+* **(c) substitute tool or target** - an arm64-capable tool or target of equivalent teaching value
+  replaces an x86-only one.
+* **(d) leave x86_64 only** - no arm64 form of the content exists; the entry records what an arm64
+  lab of similar material would be.
+
+## Summary and ranking
+
+Ranked by teaching value against effort (1 = do first).  "Covers" names the x86 lab(s) whose
+material the arm64 work reproduces.
+
+| Rank | Lab(s) | Why x86_64 only (verified) | Teaches | Route | arm64 artifact | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | strace | the-client's base \`labtainer.ghidra2\` has no Dockerfile (CentOS chain, Ghidra only for an optional step); the shipped x86-64 \`observer\` is rebuilt from \`ob.c\` per-arch at fixlocal, so it is not actually a blocker | dynamic analysis: read a program's syscalls with strace to find a UDP port, confirm with a probe | (a) | same \`strace\` lab, rebased to \`network2\` | IMPLEMENTED |
+| 2 | bufoverflow, buf64 | \`gcc -m32\`, i386/x86-64 shellcode, x86 stack layout and addresses, setuid-root \`stack\` | stack buffer overflow: shellcode, NOP sled, overwrite the saved return address, defeat/observe ASLR + StackGuard + NX | (b) | \`bufoverflow-arm64\` (one 64-bit lab covers both) | IMPLEMENTED |
+| 3 | formatstring, format64 | \`gcc -m32\`, i386 \`printf\` stack layout, x86 addresses | format-string vulnerability: leak stack/heap with \`%x\`/\`%s\`, write with \`%n\`, role of ASLR | (b) | \`formatstring-arm64\` (one lab covers both) | PLANNED |
+| 4 | retlibc | \`gcc -m32\`, i386 calling convention (args on the stack) | return-to-libc / code reuse past a non-executable stack | (b) | \`retlibc-arm64\` (register-set gadget to load x0) | PLANNED |
+| 5 | printf | \`gcc -m32\`; studies the i386 \`printf\` stack frame under gdb | how a variadic function reads its arguments; AArch64 passes them in x0-x7 then on the stack | (b) | \`printf-arm64\` | PLANNED |
+| 6 | ghidra | the analysed service (cadet01) is an i386 ELF with i686 compat libraries; base \`labtainer.ghidra2\` has no Dockerfile | static reverse engineering of a compiled binary with Ghidra | (c) | Ghidra runs on arm64 (Java); ship an aarch64 ELF sample | PLANNED |
+| 7 | ida, ida2 | IDA Free 7.0 is an x86-64 Linux installer; sample built with \`gcc -m32\` | the lossy nature of compilation; reversing a compiled binary | (c) | radare2/rizin (or Ghidra) on an aarch64 ELF; overlaps ghidra | PLANNED |
+| 8 | metasploit | victim is \`labtainer.metasploitable\` (i386 Ubuntu 8.04 rootfs); \`labtainer.kali\` from a withdrawn image | exploitation workflow: scan, select exploit, get a session | (c) | arm64 attacker (kali/metasploit arm64) + an arm64-buildable vulnerable target | PLANNED |
+| 9 | kali-test | victim is a 32-bit x86 system image; kali base withdrawn | basic attacker-tooling smoke on Kali | (c) | as metasploit; a thin arm64 attacker check | PLANNED |
+| 10 | grassmarlin, plc-traffic | GrassMarlin ships only as an amd64 .deb with x86-64 native libraries; plc-traffic also carries prebuilt x86-64 OpenPLC objects | ICS/SCADA passive network discovery; view PLC (Modbus) traffic | (c) | an arm64 passive viewer (tshark/Zeek Modbus) over the same PLC traffic | PLANNED |
+| 11 | liveforensics | \`FROM fedora:24\` (amd64 only) + the CERT forensics x86_64 RPM repo; x86 memory-image workflow | live-system forensic triage | (c) | arm64 base + arm64 forensics tools (Volatility3 on an arm64 capture) | PLANNED |
+| 12 | cgc | 200+ DARPA Cyber Grand Challenge services are 32-bit i386 binaries (libcgc/libpov, i686 libs) | breadth of vulnerability classes across many small services | (d) leave x86 only | a curated small set of arm64-built vulnerable services would be the sibling | NOT PLANNED |
+| 13 | cyberciege | CyberCIEGE is a Windows x86 program run under Wine (i386 packages; no arm64 Wine in base) | security policy / economics decision-making via the game | (d) leave x86 only | no arm64 build of the game exists; a tabletop/policy exercise would be the nearest sibling | NOT PLANNED |
+| 14 | grfics | the hmi runs a Windows x86 operator station under Wine (\`labtainer.wine\`, i386) | ICS visualisation + attacking a simulated plant | (d) leave x86 only | the Modbus/plant simulation could be re-bodied on arm64, but the Wine HMI cannot; sibling = a headless-HMI ICS attack lab | NOT PLANNED |
+
+## Per-lab detail
+
+### strace - route (a), IMPLEMENTED
+Two containers on a LAN.  the-server runs \`observer\`, a UDP service that binds a port derived
+from a seeded \`srand\`; the-client has a copy of the \`observer\` source-built binary.  The student
+runs \`strace ./observer\` on the client, watches it open \`/var/run/config.txt\` (absent on the
+client) and fail, creates that file, re-runs, and reads the port out of the \`bind\` syscall's
+sockaddr before the program's hostname check exits it; then \`./sendudp.py <port>\` to the server
+returns "Yup, that is the port number!".  Grading counts \`strace\` invocations in bash history and
+checks the probe's reply.  None of this depends on the instruction set: strace decodes \`bind\` the
+same on aarch64, and both \`observer\` binaries are already rebuilt from \`ob.c\` at fixlocal, so the
+lab is architecture-neutral once its base builds.  **Verified x86_64 dependence was incidental**:
+the only real blocker was the-client's base image \`labtainer.ghidra2\`, which has no Dockerfile in
+the repository and belongs to the CentOS chain; Ghidra was used only by the optional "Extra"
+section of the manual.  The change rebases the-client to \`labtainer.network2\` (Ubuntu 20.04,
+builds for arm64), installs strace/gcc/file/nmap/radare2, drops the Ghidra launcher, and rewords
+the optional Extra to use radare2 for the same static-analysis point.  The shipped stale x86-64
+\`observer\` is removed (fixlocal rebuilds it).  Removed from \`config/x86-only-labs.txt\`.
+
+### bufoverflow (+ buf64) - route (b), IMPLEMENTED as bufoverflow-arm64
+The SEED stack-overflow lab: a setuid-root \`stack\` reads a \`badfile\` into a fixed buffer via
+\`strcpy\`; the student crafts the file so the overwritten return address lands in a NOP sled
+leading to \`execve("/bin/sh")\` shellcode, with ASLR disabled (then observes brute force with ASLR
+on), \`-fno-stack-protector\` and \`-z execstack\`.  \`buf64\` is the same lab with a 64-bit program and
+x86-64 shellcode.  x86 dependence is total (i386/x86-64 machine code).  On AArch64 there is one
+64-bit lab: \`bufoverflow-arm64\` ships AArch64 \`execve\` shellcode (syscall 221 via x8/\`svc\`), the
+non-leaf \`bof\` whose saved x30 is overwritten, and a manual that walks the AArch64 frame honestly.
+It covers the material of both bufoverflow and buf64.  Native-only to prove (setuid + real ASLR);
+see the testing notes.
+
+### buf64 - folded into bufoverflow-arm64
+AArch64 is 64-bit, so the distinct "64-bit version" the x86 lab needs does not exist as a separate
+case; \`bufoverflow-arm64\` is the 64-bit lab.  No separate \`buf64-arm64\`.
+
+### formatstring (+ format64) - route (b), PLANNED as formatstring-arm64
+\`vul_prog\` calls \`printf(user_input)\` with no format; a heap secret is leaked with \`%x\`/\`%s\` and
+can be modified with \`%n\`.  x86 dependence is the i386 stack layout the format specifiers walk
+and the printed addresses.  On AArch64 the first several variadic arguments arrive in registers
+(x0-x7 / the AArch64 \`va_list\`), so the "Nth %x reaches the value" count and the \`%n\` target
+differ and are rewritten; the vulnerability and defenses (ASLR, FORTIFY) are the same.  One lab
+covers formatstring and format64.
+
+### format64 - folded into formatstring-arm64
+As buf64: no separate 64-bit case on AArch64.
+
+### retlibc - route (b), PLANNED as retlibc-arm64
+Return-to-libc past a non-executable stack.  On x86 the student overwrites the saved return
+address with \`system\`, a fake return, and the address of \`"/bin/sh"\`, which \`system\` finds as its
+stack argument (i386 passes arguments on the stack).  On AArch64 the first argument is in x0, so a
+plain overwrite of the return target with \`system\` does not pass the string; the lab must give the
+student a small gadget (e.g. \`ldr x0, [sp,#k]; ...; ret\` or a \`mov x0, xN; blr\`) so x0 is loaded
+before the jump to \`system\`.  This is the entry point to ROP on AArch64; designed so a student can
+complete it with one or two gadgets found in the provided binary.
+
+### printf - route (b), PLANNED as printf-arm64
+Studies, under gdb, how \`printf\` reads its arguments off the i386 stack.  Arch-specific by nature.
+On AArch64 the lesson becomes: the first arguments are in x0-x7 and only later ones spill to the
+stack; the lab has the student inspect the registers and \`va_list\` in gdb and see where each
+printed value came from.  Lower exploit content than the others; good gdb/calling-convention lab.
+
+### ghidra - route (c), PLANNED
+Server container runs cadet01, an i386 ELF, which the student reverse-engineers in Ghidra on the
+analysis container.  Ghidra itself is Java and runs on arm64; the blockers are the i386 sample and
+the \`labtainer.ghidra2\` base (no Dockerfile).  Route: a Ghidra base built for arm64 (OpenJDK +
+the Ghidra release, which is arch-independent) and an aarch64 ELF sample compiled in the image.
+The teaching (decompile, find a comparison, recover a key) is preserved; only the sample's
+architecture changes, which is itself instructive.
+
+### ida / ida2 - route (c), PLANNED
+IDA Free 7.0 is an x86-64 Linux installer and cannot run on arm64, and the sample is \`-m32\`.  The
+objective (compilation is lossy; reversing a compiled binary) is tool-agnostic.  Route: substitute
+radare2/rizin (or Ghidra, overlapping the ghidra lab) on an aarch64 ELF sample.  Lower priority
+because it overlaps ghidra.
+
+### metasploit - route (c), PLANNED
+Attacker is \`labtainer.kali\`; victim is \`labtainer.metasploitable\`, an i386 Ubuntu 8.04 root
+filesystem of deliberately vulnerable services.  Neither has an arm64 form as shipped.  Route:
+an arm64 attacker image (Kali/Metasploit publish arm64) and a small arm64-buildable vulnerable
+target (e.g. a known-vulnerable service version built from source), so the scan -> exploit ->
+session workflow is preserved.  Higher effort: a new vulnerable target must be curated.
+
+### kali-test - route (c), PLANNED
+A thin "is the attacker toolchain present" lab against the same i386 victim; ships an x86-64
+geckodriver.  Route folds into the metasploit work: an arm64 attacker image and an arm64 target.
+
+### grassmarlin / plc-traffic - route (c), PLANNED
+GrassMarlin 3.2.1 is an amd64-only .deb with bundled x86-64 native libraries; it does not run on
+arm64.  plc-traffic also carries prebuilt x86-64 OpenPLC objects.  The teaching is passive
+discovery of ICS hosts and viewing PLC (Modbus/TCP) traffic.  Route: keep the PLC/HMI traffic
+generation (OpenPLC builds from source for arm64) and substitute an arm64-capable passive viewer
+(tshark with Modbus dissection, or Zeek) for GrassMarlin's topology view.  Higher effort: the
+topology visualisation GrassMarlin gives is not reproduced one-for-one.
+
+### liveforensics - route (c), PLANNED
+\`FROM fedora:24\` (amd64 only) plus the CERT forensics x86_64 RPM repository, over an x86 memory
+image.  Route: an arm64 base (recent Fedora/Ubuntu arm64) with arm64-capable forensic tools
+(Volatility3 is Python and runs on arm64 against an arm64 capture; sleuthkit builds for arm64).
+The captured image must be an arm64 one.  Higher effort: the capture and its symbols must be
+rebuilt for arm64.
+
+### cgc - route (d), NOT PLANNED
+The DARPA Cyber Grand Challenge corpus is 200+ services compiled as 32-bit i386 CGC binaries
+against libcgc/libpov with i686 compatibility libraries; there is no arm64 build of the corpus.
+Leave x86_64 only.  An arm64 lab of similar spirit would be a small, curated set of deliberately
+vulnerable services built for arm64, which is effectively new content rather than a port and
+overlaps the exploit family above.
+
+### cyberciege - route (d), NOT PLANNED
+CyberCIEGE is a Windows x86 game run under Wine; there is no arm64 build and no arm64 Wine in the
+base distribution for i386 Windows binaries.  Leave x86_64 only.  Its material (security-policy
+and economics decision-making) is not instruction-set bound, but reproducing it on arm64 would
+mean a different artifact entirely, not a port.
+
+### grfics - route (d), NOT PLANNED
+The GRFICS operator station (hmi) is a Windows x86 program under Wine.  The plant/Modbus
+simulation could be re-bodied on arm64, but the Wine HMI cannot.  Leave x86_64 only.  The nearest
+arm64 sibling would be a headless-HMI ICS attack lab reusing the plant simulation, which is new
+work rather than a port.
+
+## Implementation status
+
+* strace: implemented (route a).  See the commit and the testing record.
+* bufoverflow-arm64: implemented (route b), covers bufoverflow and buf64.
+* Others: planned as above, in rank order.
