@@ -23,6 +23,15 @@
 #   NBD       nbd device used to mount the disk       (default /dev/nbd2)
 #
 set -euo pipefail
+# Mounts are made in a private mount namespace: host services with their own namespace would
+# otherwise keep the disk's filesystems mounted after this script unmounts them, and writes
+# can then be lost when the nbd device is disconnected.
+if [ "${LABTAINER_APPLIANCE_NS:-}" != 1 ]; then
+  exec sudo unshare -m --propagation private sudo -u "$(id -un)" env LABTAINER_APPLIANCE_NS=1 HOME="$HOME" PATH="$PATH" \
+    WORK="${WORK:-}" OUT="${OUT:-}" NAME="${NAME:-}" NBD="${NBD:-}" SEED_DIR="${SEED_DIR:-}" DISK_GB="${DISK_GB:-}" MEM_MB="${MEM_MB:-}" CPUS="${CPUS:-}" \
+    RESUME="${RESUME:-}" ARM64_REGISTRY="${ARM64_REGISTRY:-}" IMG_URL="${IMG_URL:-}" LABTAINER_SOURCE="${LABTAINER_SOURCE:-}" LABTAINER_TAR_URL="${LABTAINER_TAR_URL:-}" \
+    APPLIANCE_GIT_URL="${APPLIANCE_GIT_URL:-}" APPLIANCE_GIT_BRANCH="${APPLIANCE_GIT_BRANCH:-}" bash "$0" "$@"
+fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 STAGE="${1:-all}"

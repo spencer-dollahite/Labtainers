@@ -5,6 +5,10 @@
 #
 set -uo pipefail
 Q="${1:?qcow2}"; NBD="${NBD:-/dev/nbd2}"
+# in a private mount namespace, so that no host service keeps the image's filesystems mounted
+if [ "${LABTAINER_APPLIANCE_NS:-}" != 1 ]; then
+  exec sudo unshare -m --propagation private sudo -u "$(id -un)" env LABTAINER_APPLIANCE_NS=1 HOME="$HOME" PATH="$PATH" NBD="$NBD" bash "$0" "$@"
+fi
 M=$(mktemp -d); E=$(mktemp -d); fail=0
 ok(){ echo "  ok    $*"; }; bad(){ echo "  FAIL  $*"; fail=1; }
 t(){ local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi; }
