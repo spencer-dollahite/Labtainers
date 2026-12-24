@@ -9,6 +9,7 @@
 #                                     (DISPLAY=:0), e.g. lab-test.sh; its output is printed
 #   KEEP=1     leave the VM running (pid in $T/qemu.pid) instead of powering it off
 #   T=<dir>    work directory (default: a new temporary directory)
+#   SSH_PORT=<n>  forward 127.0.0.1:<n> on the host to the guest's sshd
 #   CPUS / MEM_MB  (default 4 / 6144), WAIT_MIN boot wait in minutes (default 60)
 # Needs: qemu-system-aarch64, AAVMF firmware (qemu-efi-aarch64), python3.
 #
@@ -27,7 +28,7 @@ qemu-system-aarch64 -machine virt -cpu $CPU -accel $ACCEL -smp "$CPUS" -m "$MEM_
   -drive if=pflash,format=raw,readonly=on,file="$CODE" -drive if=pflash,format=raw,file="$T/vars.fd" \
   -drive if=none,id=hd0,file="$T/overlay.qcow2",format=qcow2 -device virtio-blk-pci,drive=hd0 \
   -device virtio-gpu-pci -device qemu-xhci -device usb-kbd -device usb-tablet \
-  -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+  -netdev user,id=n0${SSH_PORT:+,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22} -device virtio-net-pci,netdev=n0 \
   -device virtio-serial-pci -chardev socket,path="$T/qga.sock",server=on,wait=off,id=qga0 \
   -device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0 \
   -qmp unix:"$T/qmp.sock",server=on,wait=off -display none -serial file:"$T/serial.log" \
@@ -102,6 +103,7 @@ stat -fc %T /sys/fs/cgroup; ls /sys/fs/cgroup | tr "\\n" " "; echo
 ip -4 route show default; getent hosts ports.ubuntu.com | head -1
 systemctl is-enabled ssh 2>&1; docker info --format "docker {{.ServerVersion}} cgroup v{{.CgroupVersion}} {{.CgroupDriver}}" 2>&1
 pgrep -a -u student -f "gnome-shell|gnome-terminal-server|spice-vdagent" | cut -c1-90
+systemctl --failed --no-legend 2>&1 | head -20
 systemctl is-enabled labtainer-seed.service 2>&1; docker images --format "{{.Repository}} {{.Size}}" 2>&1 | head -30
 '''
 rc,out=ga.run(['/bin/bash','-s'], data=checks); print('--- guest state (rc=%s)\n%s' % (rc,out))
