@@ -127,6 +127,10 @@ grep -q 'systemd.unified_cgroup_hierarchy=0' /boot/grub/grub.cfg
 touch /root/.provision-system
 fi
 
+# ---- /boot and /boot/efi: on a slow host (an emulated CPU) their devices can take longer than
+#      the default 90 s to appear, and the boot then ends in emergency mode
+grep -q 'x-systemd.device-timeout' /etc/fstab || sed -i -E '/^LABEL=(BOOT|UEFI)[[:space:]]/ s/^([^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+)([^[:space:]]+)/\1\2,x-systemd.device-timeout=600/' /etc/fstab
+
 # ---- the python environment of the framework scripts, as install-docker-ubuntu.sh
 mkdir -p /opt/labtainer/venv
 python3 -m venv /opt/labtainer/venv
