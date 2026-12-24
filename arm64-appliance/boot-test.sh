@@ -19,7 +19,8 @@ mkdir -p "$T"
 CODE=/usr/share/AAVMF/AAVMF_CODE.fd; VARS=/usr/share/AAVMF/AAVMF_VARS.fd
 [ -f "$CODE" ] || { echo "AAVMF firmware not found (apt install qemu-efi-aarch64)"; exit 1; }
 cp "$VARS" "$T/vars.fd"
-qemu-img create -q -f qcow2 -b "$Q" -F qcow2 "$T/overlay.qcow2"
+# an overlay already in $T is used as it is (e.g., one with image tar files in /var/lib/labtainer-seed)
+[ -f "$T/overlay.qcow2" ] || qemu-img create -q -f qcow2 -b "$Q" -F qcow2 "$T/overlay.qcow2"
 ACCEL="tcg,thread=multi"; CPU=max
 if [ "$(uname -m)" = aarch64 ] && [ -w /dev/kvm ]; then ACCEL=kvm; CPU=host; fi
 qemu-system-aarch64 -machine virt -cpu $CPU -accel $ACCEL -smp "$CPUS" -m "$MEM_MB" \
@@ -92,6 +93,8 @@ checks='''uname -m; cat /proc/cmdline
 systemctl is-active gdm docker spice-vdagentd qemu-guest-agent 2>&1 | tr "\\n" " "; echo
 loginctl show-session $(loginctl list-sessions --no-legend | awk '$3=="student"{print $1; exit}') -p Type -p Desktop -p State 2>&1 | tr "\\n" " "; echo
 stat -fc %T /sys/fs/cgroup; ls /sys/fs/cgroup | tr "\\n" " "; echo
+ip -4 route show default; getent hosts ports.ubuntu.com | head -1
+systemctl is-enabled ssh 2>&1; docker info --format "docker {{.ServerVersion}} cgroup v{{.CgroupVersion}} {{.CgroupDriver}}" 2>&1
 pgrep -a -u student -f "gnome-shell|gnome-terminal-server|spice-vdagent" | cut -c1-90
 systemctl is-enabled labtainer-seed.service 2>&1; docker images --format "{{.Repository}} {{.Size}}" 2>&1 | head -30
 '''

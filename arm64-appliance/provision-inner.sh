@@ -11,6 +11,9 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 NEEDRESTART_MODE=a
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d
 U=student
 H=/home/$U
+# the command-not-found index is rebuilt after every "apt-get update", which takes a long time
+# under emulation; set its apt hook aside for the build
+[ -f /etc/apt/apt.conf.d/50command-not-found ] && mv /etc/apt/apt.conf.d/50command-not-found /root/50command-not-found.build
 
 apt-get update -q
 apt-get -y -q install ca-certificates curl gnupg
@@ -206,5 +209,6 @@ bash /mnt/vbox-guest-additions.sh
 : > /etc/machine-id
 ln -sfn /etc/machine-id /var/lib/dbus/machine-id
 
+[ -f /root/50command-not-found.build ] && mv /root/50command-not-found.build /etc/apt/apt.conf.d/50command-not-found
 apt-get clean; rm -rf /var/lib/apt/lists/*; rm -f /usr/sbin/policy-rc.d
 echo "INNER PROVISION OK"
