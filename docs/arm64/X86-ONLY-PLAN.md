@@ -231,7 +231,10 @@ Validated under aarch64 emulation (control flow, leak, base recovery, gadget sca
 running \`id\`) across \`MY_BUF_SIZE\` 12-52; the self-locating exploit adapts to the parameterized
 buffer size and to each run's library base.  The set-uid privilege elevation itself is honored only
 on real hardware (QEMU user-mode ignores the set-uid bit), so it is confirmed on the native arm64
-runner through gradelab.
+runner through gradelab: run 51517764725, PASS graded, goals 1/1 (got_root).  The non-root ubuntu
+user ran exploit.py, which recovered the randomized native library base from the disclosed printf
+address (host ASLR=2, unchanged), and the setuid(0); system("/bin/sh") chain produced
+uid=0(root) gid=1000(ubuntu); the solution hook printed RETLIB_SOLVED.
 
 ### printf - route (b), PLANNED as printf-arm64
 Studies, under gdb, how \`printf\` reads its arguments off the i386 stack.  Arch-specific by nature.
