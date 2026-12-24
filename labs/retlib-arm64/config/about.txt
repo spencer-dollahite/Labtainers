@@ -1,0 +1,3 @@
+Return-to-libc attack lab for the 64-bit ARM (AArch64) architecture.
+The student exploits a stack buffer overflow in a set-uid-root program with a
+return-to-libc chain (setuid(0); system("/bin/sh")) to obtain a root shell.

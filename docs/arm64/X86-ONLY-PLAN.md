@@ -72,7 +72,7 @@ material the arm64 work reproduces.
 | 1 | strace | the-client's base \`labtainer.ghidra2\` has no Dockerfile (CentOS chain, Ghidra only for an optional step); the shipped x86-64 \`observer\` is rebuilt from \`ob.c\` per-arch at fixlocal, so it is not actually a blocker | dynamic analysis: read a program's syscalls with strace to find a UDP port, confirm with a probe | (a) | same \`strace\` lab, rebased to \`network2\` | IMPLEMENTED |
 | 2 | bufoverflow, buf64 | \`gcc -m32\`, i386/x86-64 shellcode, x86 stack layout and addresses, setuid-root \`stack\` | stack buffer overflow: shellcode, NOP sled, overwrite the saved return address, defeat/observe ASLR + StackGuard + NX | (b) | \`bufoverflow-arm64\` (one 64-bit lab covers both) | IMPLEMENTED |
 | 3 | formatstring, format64 | \`gcc -m32\`, i386 \`printf\` stack layout, x86 addresses | format-string vulnerability: leak stack/heap with \`%x\`/\`%s\`, write with \`%n\`, role of ASLR | (b) | \`formatstring-arm64\` (one lab covers both) | IMPLEMENTED |
-| 4 | retlibc | \`gcc -m32\`, i386 calling convention (args on the stack) | return-to-libc / code reuse past a non-executable stack | (b) | \`retlibc-arm64\` (register-set gadget to load x0) | PLANNED |
+| 4 | retlibc | \`gcc -m32\`, i386 calling convention (args on the stack) | return-to-libc / code reuse into \`system("/bin/sh")\` on a set-uid-root target | (b) | \`retlib-arm64\` (x0-loading + chainable-call gadgets; \`setuid(0); system("/bin/sh")\` chain; ASLR defeated by an in-program libc-address leak) | IMPLEMENTED |
 | 5 | printf | \`gcc -m32\`; studies the i386 \`printf\` stack frame under gdb | how a variadic function reads its arguments; AArch64 passes them in x0-x7 then on the stack | (b) | \`printf-arm64\` | PLANNED |
 | 6 | ghidra | the analysed service (cadet01) is an i386 ELF with i686 compat libraries; base \`labtainer.ghidra2\` has no Dockerfile | static reverse engineering of a compiled binary with Ghidra | (c) | Ghidra runs on arm64 (Java); ship an aarch64 ELF sample | PLANNED |
 | 7 | ida, ida2 | IDA Free 7.0 is an x86-64 Linux installer; sample built with \`gcc -m32\` | the lossy nature of compilation; reversing a compiled binary | (c) | radare2/rizin (or Ghidra) on an aarch64 ELF; overlaps ghidra | PLANNED |
@@ -180,14 +180,58 @@ because this lab changes no host setting it is left not-automated, and the manua
 ### format64 - folded into formatstring-arm64
 As buf64: no separate 64-bit case on AArch64.
 
-### retlibc - route (b), PLANNED as retlibc-arm64
-Return-to-libc past a non-executable stack.  On x86 the student overwrites the saved return
-address with \`system\`, a fake return, and the address of \`"/bin/sh"\`, which \`system\` finds as its
-stack argument (i386 passes arguments on the stack).  On AArch64 the first argument is in x0, so a
-plain overwrite of the return target with \`system\` does not pass the string; the lab must give the
-student a small gadget (e.g. \`ldr x0, [sp,#k]; ...; ret\` or a \`mov x0, xN; blr\`) so x0 is loaded
-before the jump to \`system\`.  This is the entry point to ROP on AArch64; designed so a student can
-complete it with one or two gadgets found in the provided binary.
+### retlibc - route (b), IMPLEMENTED as retlib-arm64
+Return-to-libc into \`system("/bin/sh")\` on a set-uid-root target, the privilege objective of
+upstream \`retlibc\`.  On x86 the student overwrites the saved return address with \`system\`, a fake
+return, and the address of \`"/bin/sh"\`, which \`system\` finds as its stack argument (i386 passes
+arguments on the stack).  On AArch64 the first argument is in x0, so a plain overwrite of the
+return target with \`system\` does not pass the string; the sibling teaches the AArch64 calling
+convention and a short gadget chain that loads x0 before the call.
+
+What the sibling teaches, concretely:
+- The AArch64 return mechanism (saved x30 restored by \`ldp x29,x30,[sp],#F; ret\`), and that, as in
+  \`bufoverflow-arm64\`, the forward overflow reaches *main*'s saved x30, not \`bof\`'s.
+- Three library gadgets, found by scanning libc: **Q** \`ldr x1,[sp,#0x18]; mov x0,x1; ldp x29,x30,[sp],#0x20; ret\`
+  (load the function to call), **G** \`ldr x0,[sp,#0x18]; ldp x29,x30,[sp],#0x20; ret\` (load the
+  argument), **C** \`blr x1; ...; ldp x29,x30,[sp],#0x20; ret\` (call, then return into the next
+  stage so a second call can follow).
+- A two-call chain \`setuid(0); system("/bin/sh")\`.  The first call makes the real uid 0 so the
+  spawned shell keeps root; the chainable call gadget C makes the second call reachable.
+- Finding \`system\`/\`setuid\`/\`"/bin/sh"\` and the gadgets by their fixed library offsets
+  (\`readelf\`/\`strings\`/\`objdump\`); the image pins the libc build so the offsets are stable.
+
+Deviation from upstream, and why (factual):
+- **Per-process ASLR control does not work on a set-uid binary.**  The coordinator's initial plan was
+  "per-process ASLR control only" (\`setarch -R\`).  That is impossible for a set-uid target: the
+  kernel marks a set-uid exec AT_SECURE and ignores the \`ADDR_NO_RANDOMIZE\` personality that
+  \`setarch -R\` sets, so libc is still randomized.  Verified on the x86_64 dev box (same
+  architecture-independent kernel logic): a set-uid-root program that prints its libc mapping base
+  reported a *different* base on each run even under \`setarch $(uname -m) -R\` (e.g. \`0x74093e800000\`
+  vs \`0x717ce9a00000\`), while a non-set-uid build under \`setarch -R\` is stable.  So setuid and
+  per-process-ASLR-off cannot both hold.
+- **Resolution: an in-program information leak**, like the \`formatstring-arm64\` sibling's live-address
+  approach.  \`retlib\` discloses the run-time address of one libc function (\`printf\`, via \`dlsym\`);
+  the exploit recovers the library base from it (base = disclosed - known offset) and computes every
+  other address.  This defeats ASLR for the run with **no host-wide change** (\`kernel.randomize_va_space\`
+  is left as the host has it), which the lab honors.  A disclosed address is a common real technique.
+- **Same-run delivery.**  Because the base differs each run, the overflow must be supplied only after
+  the leak is read, within the same process.  \`retlib\` reads its overflow from the file \`badfile\`
+  (upstream reads a file too); the exploit makes \`badfile\` a named pipe (\`mkfifo\`) so it can read the
+  leak, compute the base, then write the chain into the pipe.  The root shell reads its own stdin,
+  fed separately (reading the chain from stdin instead would let C stdio over-read the pipe and
+  starve the shell -- observed and avoided).
+- **No \`fclose\` after \`bof\`, and a 400-byte read.**  On AArch64 the hijack fires at *main*'s return,
+  after any post-\`bof\` statement; a use of the overwritten file handle would fault first, so the
+  program does not \`fclose\` after \`bof\`.  The read is larger than upstream's 80 bytes because the
+  chain data sits above \`main\`'s frame.
+- \`/bin/sh\` is linked to \`zsh\` (as upstream) as a safeguard; the \`setuid(0)\` first call is what
+  actually keeps root regardless of the shell.
+
+Validated under aarch64 emulation (control flow, leak, base recovery, gadget scan, chain, root shell
+running \`id\`) across \`MY_BUF_SIZE\` 12-52; the self-locating exploit adapts to the parameterized
+buffer size and to each run's library base.  The set-uid privilege elevation itself is honored only
+on real hardware (QEMU user-mode ignores the set-uid bit), so it is confirmed on the native arm64
+runner through gradelab.
 
 ### printf - route (b), PLANNED as printf-arm64
 Studies, under gdb, how \`printf\` reads its arguments off the i386 stack.  Arch-specific by nature.

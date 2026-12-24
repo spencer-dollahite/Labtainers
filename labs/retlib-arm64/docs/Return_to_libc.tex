@@ -1,0 +1,283 @@
+\input{header}
+
+\lhead{\bfseries Return-to-libc Attack Lab (AArch64)}
+
+\def \code#1 {\fbox{\scriptsize{\texttt{#1}}}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE Return-to-libc Attack Lab (AArch64)}
+\end{center}
+
+\copyrightnotice
+
+\section{Lab Overview}
+
+The learning objective of this lab is first-hand experience with a
+return-to-libc attack on the 64-bit ARM (AArch64) architecture.  A return-to-libc
+attack is a form of code reuse: instead of injecting new instructions, the
+attacker overwrites a saved return address so that control transfers to code
+already present in the C library, and arranges the registers and stack so that a
+library function runs with attacker-chosen arguments.  In this lab the target is a
+set-uid-root program, and the goal is to call \texttt{system("/bin/sh")} (after
+raising the real user id with \texttt{setuid(0)}) to obtain a root shell.
+
+This lab is the AArch64 counterpart of the SEED return-to-libc lab.  The
+objectives are the same as on x86, but the calling convention, the stack layout
+and the construction of the chain are those of AArch64 and are treated directly
+here.  It builds on the AArch64 buffer-overflow lab (\texttt{bufoverflow-arm64}):
+that lab redirects control into a function already named in the program; this lab
+generalizes the idea to arbitrary library functions and to raising privilege.
+AArch64 has a single 64-bit model; there is no 32-bit mode and no \texttt{-m32}
+compiler switch.
+
+\section{Lab Environment}
+
+Start the lab from your Labtainer working directory:
+\begin{verbatim}
+    labtainer retlib-arm64
+\end{verbatim}
+A terminal with a bash shell opens.  The vulnerable program \texttt{retlib} and an
+exploit driver \texttt{exploit.py} are in your home directory, and \texttt{retlib}
+is compiled and installed set-uid root when the lab starts.
+
+\paragraph{The set-uid-root target.}
+\texttt{retlib} is owned by root with the set-uid bit set, so it runs with an
+effective user id of 0 regardless of who starts it.  A control-flow hijack in such
+a program can run library code with root's privilege.  The program itself does
+nothing privileged; the privilege is reached only through the exploit.
+
+\paragraph{\texttt{/bin/sh} and the shell.}
+\texttt{system("/bin/sh")} runs the program named by \texttt{/bin/sh}.  In this
+image \texttt{/bin/sh} is linked to \texttt{zsh}.  A set-uid program has an
+effective uid of 0 but a real uid equal to the caller's; some shells lower the
+effective uid to the real uid on startup as a safety measure.  The chain in this
+lab calls \texttt{setuid(0)} before \texttt{system(...)}, which sets the real uid
+to 0 as well, so the shell has nothing to lower and keeps root.
+
+\paragraph{Address randomization and the information leak.}
+Linux randomizes the base of the stack, the heap and the shared libraries.  The
+run-time address of a C-library function is therefore the sum of a per-run random
+library base and a fixed offset within the library.  The offset is known (it is
+read from the library file, and the lab image pins a fixed build of the library);
+the base is not.  This lab recovers the base from the program itself: \texttt{retlib}
+discloses the run-time address of one library function.  From that one address and
+its known offset the library base follows, and then every other library address
+is that base plus a known offset.  Using a disclosed address this way is a common
+real technique and lets the attack succeed without changing any host-wide setting:
+this lab does not alter \texttt{kernel.randomize\_va\_space}.  (On a set-uid
+program a per-process request to disable randomization is not honored by the
+kernel, which is one reason a leak is used here rather than a per-process setting.)
+
+\paragraph{Why library offsets are stable.}
+\texttt{retlib} is built non-position-independent (\texttt{-no-pie}), and the lab
+image pins a fixed build of the C library.  The offsets of \texttt{system},
+\texttt{setuid}, the \texttt{"/bin/sh"} string and the gadgets used below are
+therefore the same every time the lab is built.  Only the library base varies per
+run, and that is recovered from the disclosed address as above.
+
+\section{The Vulnerable Program}
+
+\begin{verbatim}
+int bof(FILE *badfile)
+{
+    char buffer[MY_BUF_SIZE];
+    fread(buffer, sizeof(char), 400, badfile);   /* reads past buffer */
+    return 1;
+}
+
+int main(int argc, char **argv)
+{
+    void *leak = dlsym(RTLD_DEFAULT, "printf");
+    printf("printf@%p\n", leak);                  /* the information leak */
+    fflush(stdout);
+
+    FILE *badfile = fopen("badfile", "r");
+    bof(badfile);
+    printf("Returned Properly\n");
+    return 1;
+}
+\end{verbatim}
+
+\noindent
+\texttt{main} first prints the run-time address of the library function
+\texttt{printf}; this is the information leak.  \texttt{bof} then reads up to 400
+bytes from the file \texttt{badfile} into \texttt{buffer}, whose size
+(\texttt{MY\_BUF\_SIZE}) is smaller.  The read is not bounded by the buffer, so a
+long file overruns it.  The read is larger than in the x86 lab because the
+return-to-libc chain needs room above the saved return address, as explained
+below.
+
+\section{How a return is taken on AArch64}
+
+On AArch64 the return address is held in the link register \texttt{x30}.  A
+function that makes calls saves the caller's frame pointer \texttt{x29} and the
+return address \texttt{x30} at the bottom of its own frame on entry and restores
+them before returning:
+\begin{verbatim}
+    stp  x29, x30, [sp, #-F]!     ; save x29, x30 at the BOTTOM of the frame
+    add  x0, sp, #B               ; buffer is at a HIGHER address, sp+B
+    ...
+    ldp  x29, x30, [sp], #F       ; restore x29, x30
+    ret                           ; branch to the restored x30
+\end{verbatim}
+
+\noindent
+Because \texttt{buffer} sits above \texttt{bof}'s own saved pair, a forward
+overflow does not reach \texttt{bof}'s return address.  It runs up past the top of
+\texttt{bof}'s frame and into the frame of \texttt{main}, overwriting the
+\texttt{x30} that \texttt{main} saved.  \texttt{bof} returns normally; the hijack
+fires one return later, when \texttt{main} returns.  This is the same mechanism as
+in \texttt{bufoverflow-arm64}.
+
+\noindent
+Two quantities locate \texttt{main}'s saved \texttt{x30}: the frame size \texttt{F}
+of \texttt{bof} (from its \texttt{stp}) and the offset \texttt{B} of \texttt{buffer}
+within that frame (from the \texttt{add x0, sp, \#B} before \texttt{fread}).  With
+\texttt{buffer} at \texttt{sp+B} and \texttt{bof}'s frame \texttt{F} bytes, the
+saved \texttt{x30} of \texttt{main} is \texttt{F$-$B$+$8} bytes past the start of
+\texttt{buffer}.  Read these from \texttt{objdump -d retlib}.
+
+\section{Return-to-libc on AArch64}
+
+Overwriting a single return address sends control to one address.  To call a
+library function with a chosen argument, two further facts of the architecture
+matter.
+
+\paragraph{The calling convention.}
+On AArch64 the first integer or pointer argument is passed in register
+\texttt{x0}, the second in \texttt{x1}, and so on.  To call
+\texttt{system("/bin/sh")} the attacker must arrange that \texttt{x0} holds the
+address of the \texttt{"/bin/sh"} string at the moment control reaches
+\texttt{system}.  Simply returning to \texttt{system} is not enough, because the
+overflow does not by itself set \texttt{x0}.
+
+\paragraph{Gadgets.}
+The attacker therefore chains short instruction sequences that each end in a
+\texttt{ret} (or a register branch), called gadgets, borrowed from the library.
+Three gadgets suffice here:
+\begin{itemize}
+\item \textbf{Q}: \texttt{ldr x1, [sp, \#0x18] ; mov x0, x1 ; ldp x29, x30, [sp],
+      \#0x20 ; ret} --- loads the function to call into \texttt{x1}.
+\item \textbf{G}: \texttt{ldr x0, [sp, \#0x18] ; ldp x29, x30, [sp], \#0x20 ; ret}
+      --- loads the argument into \texttt{x0}.
+\item \textbf{C}: \texttt{blr x1 ; \ldots ; ldp x29, x30, [sp], \#0x20 ; ret} ---
+      calls the function in \texttt{x1}, then pops a fresh \texttt{x30} and returns
+      into the next stage, which is what lets a second call follow.
+\end{itemize}
+
+\paragraph{Why two calls.}
+The chain calls \texttt{setuid(0)} and then \texttt{system("/bin/sh")}.  The first
+call makes the real uid 0 so that the shell keeps root (see the Lab Environment).
+The chainable call gadget \textbf{C} is what makes the second call reachable after
+the first.
+
+\section{Finding the pieces}
+
+\paragraph{The library base (this run).}
+Recover it from the disclosed address.  \texttt{retlib} prints
+\texttt{printf@}\emph{addr}; read the fixed offset of \texttt{printf} in the
+library and subtract:
+\begin{verbatim}
+    readelf --dyn-syms -W /lib/aarch64-linux-gnu/libc.so.6 | egrep ' printf@'
+    # library base = (disclosed printf address) - (printf offset)
+\end{verbatim}
+
+\paragraph{\texttt{system} and \texttt{setuid}.}
+Read their offsets from the library's dynamic symbol table:
+\begin{verbatim}
+    readelf --dyn-syms -W /lib/aarch64-linux-gnu/libc.so.6 | egrep ' (system|setuid)@'
+\end{verbatim}
+
+\paragraph{The \texttt{"/bin/sh"} string.}
+\begin{verbatim}
+    strings -a -t x /lib/aarch64-linux-gnu/libc.so.6 | grep '/bin/sh'
+\end{verbatim}
+
+\paragraph{The gadgets.}
+Search the library's executable bytes for the instruction sequences above, for
+example with \texttt{objdump -d /lib/aarch64-linux-gnu/libc.so.6}.  The provided
+\texttt{exploit.py} scans the library for the exact machine code of each gadget and
+prints the offset it found, so you can confirm each one by hand.  Each run-time
+address is the library base plus one of these offsets.
+
+\section{The Exploit}
+
+\texttt{exploit.py} drives the whole attack in a single run of \texttt{retlib}.  It
+reads \texttt{retlib}'s frame layout from the disassembly, reads \texttt{retlib}'s
+disclosed \texttt{printf} address and computes the library base, finds
+\texttt{system}, \texttt{setuid}, \texttt{"/bin/sh"} and the three gadgets, builds
+the chain, delivers it through the \texttt{badfile} input, and then drives the
+resulting root shell.  Because it locates everything at run time, it adapts to the
+buffer size your copy of the lab was given and to the library base of each run.
+The chain is laid out so that, when \texttt{main} returns:
+\begin{enumerate}
+\item \textbf{Q} loads \texttt{x1 = setuid}; \textbf{G} loads \texttt{x0 = 0};
+      \textbf{C} calls \texttt{setuid(0)} and returns into the next stage.
+\item \textbf{Q} loads \texttt{x1 = system}; \textbf{G} loads \texttt{x0 =
+      \&"/bin/sh"}; \textbf{C} calls \texttt{system("/bin/sh")}.
+\end{enumerate}
+
+\paragraph{Run the attack.}
+\begin{verbatim}
+    ./exploit.py
+\end{verbatim}
+\texttt{exploit.py} prints the addresses it located, runs the target, and issues
+\texttt{id} in the root shell.  On success the program reports:
+\begin{verbatim}
+    uid=0(root) gid=0(root) ...
+\end{verbatim}
+
+\mybox{\textbf{Delivering the chain.}  The overflow has to be supplied only after
+the leak has been read, within the same run of \texttt{retlib}, because the
+library base is different each run.  \texttt{exploit.py} makes \texttt{badfile} a
+named pipe (\texttt{mkfifo}) so it can read the leak, compute the base, and then
+write the chain into the pipe that \texttt{bof} reads.  The root shell reads its
+own standard input, which the driver feeds separately.}
+
+\section{Tasks}
+
+\subsection{Task 1: Obtain a root shell}
+Study \texttt{exploit.py} alongside the sections above until you can account for
+each address it places and each offset in the chain.  Run \texttt{./exploit.py}.
+On success a root shell runs \texttt{id} and reports \texttt{uid=0(root)}.  Explain
+in your report how \texttt{x0} comes to hold the address of \texttt{"/bin/sh"} at
+the moment \texttt{system} runs, and what role \texttt{setuid(0)} plays.
+
+\subsection{Task 2: Address randomization and the leak}
+Confirm the host randomization setting:
+\begin{verbatim}
+    cat /proc/sys/kernel/randomize_va_space      # 2 means on
+\end{verbatim}
+Run \texttt{retlib} on its own a few times and watch the disclosed \texttt{printf}
+address change between runs:
+\begin{verbatim}
+    echo | ./retlib ; echo | ./retlib
+\end{verbatim}
+Run \texttt{./exploit.py} several times and confirm it still succeeds each time,
+even though the library base differs each run.  Explain how the disclosed address
+lets the exploit recover the base for the current run, and why a fixed set of
+addresses computed once would not work with randomization on.  Note that the lab
+does not change the host-wide randomization setting.
+
+\subsection{Task 3: Finding the gadgets and mitigations}
+Using \texttt{readelf}, \texttt{strings} and \texttt{objdump} as in Finding the
+pieces, locate \texttt{system}, \texttt{"/bin/sh"} and at least one of the three
+gadgets by hand, and check your values against the addresses \texttt{exploit.py}
+prints.  Then discuss, in your report, which common defenses would interfere with
+this attack and how: address randomization in the absence of a leak, a
+non-executable stack (and why it does not stop this attack), and restricting
+set-uid programs.
+
+\section{Submission}
+When finished, go to the terminal on your Linux host that started the lab and type:
+\begin{verbatim}
+    stoplab
+\end{verbatim}
+The system prints a path to the zipped results; provide that file to your
+instructor.
+
+\copyrightnotice
+
+\end{document}
