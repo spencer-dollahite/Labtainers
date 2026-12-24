@@ -36,16 +36,19 @@ Start the lab from your Labtainer working directory:
     labtainer formatstring-arm64
 \end{verbatim}
 A terminal with a bash shell opens.  The vulnerable program \texttt{vul\_prog} and
-the helper \texttt{build\_string.py} are in your home directory; \texttt{vul\_prog}
-is compiled for you when the lab starts.
+the helpers \texttt{build\_string.py} and \texttt{attack.py} are in your home
+directory; \texttt{vul\_prog} is compiled for you when the lab starts.
 
 \paragraph{Address Space Layout Randomization (ASLR).}
-Linux randomizes the base of the stack and heap.  Disable it while you develop the
-attack:
+Linux can randomize the base of the stack and heap.  While you develop the attack it
+is convenient to hold the address fixed, which you can do for a single process,
+without changing any system-wide setting, by launching it under \texttt{setarch}:
 \begin{verbatim}
-    sudo sysctl -w kernel.randomize_va_space=0
+    setarch $(uname -m) -R ./vul_prog
 \end{verbatim}
-A later task turns it back on (value \texttt{2}) so you can see what changes.
+The \texttt{-R} option clears address randomization for that one run only; other
+processes and the system-wide setting are untouched.  A later task leaves
+randomization on, so you can see what changes.
 
 \section{How printf reads its arguments on AArch64}
 
@@ -134,7 +137,7 @@ it.  The helper \texttt{build\_string.py} does this for you: set \texttt{K0}, se
 and feed the result:
 \begin{verbatim}
     python3 build_string.py
-    ./vul_prog < mystring
+    setarch $(uname -m) -R ./vul_prog < mystring
 \end{verbatim}
 The printed line is the ASCII character whose code is \texttt{secret[1]}.
 
@@ -153,19 +156,37 @@ number you want stored (the grader checks for \texttt{0xa}, i.e. \texttt{10}), s
 \texttt{ADDR} to \texttt{secret[1]}'s address, run it, and feed the result:
 \begin{verbatim}
     python3 build_string.py
-    ./vul_prog < mystring
+    setarch $(uname -m) -R ./vul_prog < mystring
 \end{verbatim}
 The last line, \texttt{The new secrets:}, shows the changed value.
 
-\section{Task 4: Address randomization}
+\section{Task 4: Leaving randomization on}
 
-Turn ASLR back on:
+So far you held the address fixed by disabling randomization for the one process
+(\texttt{setarch -R}).  Now leave randomization on (the default): run
+\texttt{vul\_prog} without \texttt{setarch}.  The heap address changes between runs,
+so a fixed address baked into \texttt{mystring} no longer points at
+\texttt{secret[1]}.
+
+The program still prints \texttt{secret[1]}'s address each run, so the attack has to
+read that address and use it \emph{within the same run}.  The helper
+\texttt{attack.py} does this: it launches \texttt{vul\_prog}, reads the address this
+run prints, builds the payload for your slot \texttt{K0}, and feeds it.  With
+randomization left on:
 \begin{verbatim}
-    sudo sysctl -w kernel.randomize_va_space=2
+    ./attack.py leak
+    ./attack.py write
 \end{verbatim}
-The heap address changes between runs, so a fixed address in your payload no longer
-points at \texttt{secret[1]}.  The program still prints the address each run; read
-it from the same run you attack, or describe why a fixed payload fails.
+Read \texttt{attack.py}: the one idea it adds over \texttt{build\_string.py} is that
+the address is read at run time instead of fixed in advance.
+
+\paragraph{Optional: removing the first input.}  The SEED format-string lab also
+leaks the secret after the program's first \texttt{scanf} is removed, with
+randomization disabled.  Rebuild \texttt{vul\_prog} without its first \texttt{scanf}
+and repeat Task~2 under \texttt{setarch -R}.  The automated check for this variant
+reads the host's system-wide ASLR setting (through \texttt{precheck}); because this
+lab disables randomization per process and changes no system-wide setting, that one
+check is confirmed by observing the output rather than auto-graded here.
 
 \section{Submission}
 When finished, go to the terminal on your Linux host that started the lab and type:
