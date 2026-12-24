@@ -1,0 +1,22 @@
+# gdb command script for printf-arm64.  Runs non-interactively (gdb -batch) and
+# shows how arguments reach printf and show() through registers.  It quits before
+# the program's scanf, so it needs no input.
+set pagination off
+set confirm off
+set breakpoint pending on
+break printf
+run
+printf "\n== 1st printf: x0 = format pointer, x1 = var1 (13 = 0xd) ==\n"
+info registers x0 x1 x2 x3
+x/s $x0
+continue
+printf "\n== 2nd printf: x0 = format, x1 = var2 (0x15), x2 = str pointer ==\n"
+info registers x0 x1 x2 x3
+x/s $x0
+x/s $x2
+break show
+continue
+printf "\n== show() entry: x0 = tag, x1 = count (10), x2..x7 = first six varargs ==\n"
+info registers x0 x1 x2 x3 x4 x5 x6 x7
+x/s $x0
+quit

@@ -1,0 +1,205 @@
+\input{header}
+
+\lhead{\bfseries printf Memory References (AArch64)}
+
+\def \code#1 {\fbox{\scriptsize{\texttt{#1}}}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE Introduction to printf Memory References (AArch64)}
+\end{center}
+
+\copyrightnotice
+
+\section{Lab Overview}
+
+This exercise introduces the \texttt{printf} function and the way it finds the
+values it prints, on the 64-bit ARM (AArch64) architecture.  The emphasis is the
+function calling convention: where a called function finds its arguments.  On
+AArch64 the first eight integer or pointer arguments are passed in registers
+(\texttt{x0}--\texttt{x7}), and any further arguments are passed on the stack.
+This differs from 32-bit x86, where every argument is passed on the stack, and it
+is the fact a student must understand before the format-string labs
+(\texttt{formatstring-arm64}).  The lab uses \texttt{gdb} to watch the registers
+and the stack at the moment of a call.  No coding is required; some familiarity
+with C and a little assembly help but are not assumed.  AArch64 has a single
+64-bit model; there is no 32-bit mode and no \texttt{-m32} compiler switch.
+
+\section{Lab Environment}
+
+Start the lab from your Labtainer working directory:
+\begin{verbatim}
+    labtainer printf-arm64
+\end{verbatim}
+A terminal opens.  The program \texttt{printTest.c}, a build script
+\texttt{mkit.sh}, and a \texttt{gdb} command script \texttt{gdbcmds} are in your
+home directory, and the program is compiled for you when the lab starts.
+
+\section{The Program}
+
+\begin{verbatim}
+void show(const char *tag, int count, ...)
+{
+    va_list ap;
+    va_start(ap, count);
+    for (int i = 0; i < count; i++)
+        printf("%s[%d] = %d\n", tag, i, va_arg(ap, int));
+    va_end(ap);
+}
+
+int main(int argc, char *argv[])
+{
+    char user_input[100];
+    int  var1 = 13;
+    int  var2 = 21;
+    char *str = "my dog has fleas";
+    printf("var1 is: %d \n", var1);
+    printf("var2 is: 0x%x and str is : %s\n", var2, str);
+    show("n", 10, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110);
+    printf("Enter a string:\n");
+    scanf("%s", user_input);
+    printf(user_input);
+    printf("\n");
+}
+\end{verbatim}
+
+\noindent
+The first \texttt{printf} has two arguments: the format string and \texttt{var1}.
+The second has three: the format string, \texttt{var2}, and \texttt{str}.  The
+call to \texttt{show} has twelve: the two named parameters and ten variadic
+integers.  The last \texttt{printf} takes its format string from the user and is
+the one that the format-string lab studies.
+
+\paragraph{Build and run.}
+\begin{verbatim}
+    ./mkit
+    ./printTest
+\end{verbatim}
+
+\section{The AArch64 calling convention}
+
+When a function is called on AArch64, the first eight integer or pointer
+arguments are placed in the registers \texttt{x0} through \texttt{x7}, in order.
+A ninth and later argument is placed on the stack.  The return address is placed
+in \texttt{x30} and control transfers with a branch-and-link
+(\texttt{bl}/\texttt{blr}).  So for the first \texttt{printf}:
+\begin{itemize}
+\item \texttt{x0} holds the pointer to the format string \texttt{"var1 is: \%d \symbol{92}n"};
+\item \texttt{x1} holds \texttt{var1}, the value 13 (\texttt{0xd}).
+\end{itemize}
+For the second \texttt{printf}, \texttt{x0} is the format, \texttt{x1} is
+\texttt{var2} (\texttt{0x15}), and \texttt{x2} is the pointer to \texttt{str}.
+This is the key difference from 32-bit x86, where the format pointer and each
+argument are found on the stack rather than in registers.
+
+\section{How printf finds its values}
+
+\texttt{printf} reads the format string from \texttt{x0} and, for each conversion
+specification, takes the next argument in sequence: first from \texttt{x1},
+\texttt{x2}, \ldots, \texttt{x7}, and then, once the registers are used up, from
+the stack.  A variadic function reaches these through a \texttt{va\_list}.  On
+AArch64 a \texttt{va\_list} is a small structure (fields such as \texttt{\_\_stack},
+\texttt{\_\_gr\_top}, \texttt{\_\_gr\_offs}) that records how far into the saved
+registers and the stack the reading has advanced; \texttt{va\_arg} returns the next
+value from the register save area until it is exhausted and from the stack after
+that.  The call to \texttt{show} is set up so that its first several variadic
+values arrive in registers (\texttt{x2}--\texttt{x7}) and the rest on the stack.
+
+\section{Observe the convention with gdb}
+
+Run the program under \texttt{gdb}:
+\begin{verbatim}
+    gdb printTest
+\end{verbatim}
+Break where \texttt{printf} is entered and start the program:
+\begin{verbatim}
+    (gdb) break printf
+    (gdb) run
+\end{verbatim}
+The program stops as the first \texttt{printf} is entered.  Look at the argument
+registers:
+\begin{verbatim}
+    (gdb) info registers x0 x1 x2 x3
+    (gdb) x/s $x0
+\end{verbatim}
+\texttt{x0} is the pointer to the format string (confirm it with \texttt{x/s}), and
+\texttt{x1} is \texttt{var1}, 13 (\texttt{0xd}).  Continue to the second
+\texttt{printf} and look again:
+\begin{verbatim}
+    (gdb) continue
+    (gdb) info registers x0 x1 x2 x3
+    (gdb) x/s $x0
+    (gdb) x/s $x2
+\end{verbatim}
+Now \texttt{x1} is \texttt{var2} and \texttt{x2} points to \texttt{str}.  To watch
+a variadic callee collect its arguments, break at \texttt{show} and look at all
+eight argument registers at entry:
+\begin{verbatim}
+    (gdb) break show
+    (gdb) continue
+    (gdb) info registers x0 x1 x2 x3 x4 x5 x6 x7
+\end{verbatim}
+\texttt{x0} is \texttt{tag}, \texttt{x1} is \texttt{count} (10), and
+\texttt{x2}--\texttt{x7} hold the first six variadic integers (101--106); the
+remaining four (107--110) are on the stack.  Step past \texttt{va\_start} and
+inspect the \texttt{va\_list} to see this recorded:
+\begin{verbatim}
+    (gdb) next
+    (gdb) next
+    (gdb) print ap
+\end{verbatim}
+
+\noindent
+A command script \texttt{gdbcmds} runs these steps non-interactively, which is a
+quick way to produce the same output:
+\begin{verbatim}
+    gdb -q -batch -x gdbcmds ./printTest
+\end{verbatim}
+
+\section{User input in a format string}
+
+Look again at the line \texttt{printf(user\_input)}.  Here the format string is
+whatever the user types, and no other arguments are supplied.  If the user's
+string contains conversion specifications, \texttt{printf} still takes the next
+argument for each one: first from \texttt{x1}--\texttt{x7}, then from the stack.
+Because the program supplied no such arguments, \texttt{printf} prints whatever
+those registers and stack slots happen to hold.  Run the program (outside
+\texttt{gdb}) and enter a string of conversions, for example:
+\begin{verbatim}
+    AAAA %lx %lx %lx %lx %lx %lx %lx %lx %lx %lx
+\end{verbatim}
+and observe the values printed.  The \texttt{formatstring-arm64} lab develops this
+into reading and writing chosen memory; here it is enough to see where the values
+come from.
+
+\section{Tasks}
+
+\subsection{Task 1: Register arguments}
+Under \texttt{gdb}, break at \texttt{printf}, run, and record the contents of
+\texttt{x0} and \texttt{x1} at the first \texttt{printf}.  Confirm \texttt{x0}
+points to the format string and \texttt{x1} holds \texttt{var1}.  Continue to the
+second \texttt{printf} and identify which register holds \texttt{str}.
+
+\subsection{Task 2: Registers then stack}
+Break at \texttt{show}, continue, and record \texttt{x0}--\texttt{x7} at entry.
+Identify which variadic values are in registers and explain where the remaining
+ones are.  Inspect the \texttt{va\_list} after \texttt{va\_start} and relate its
+fields to what you saw.
+
+\subsection{Task 3: User-supplied format string}
+Run \texttt{printTest} outside \texttt{gdb} and enter a string of \texttt{\%lx}
+conversions.  Explain, in terms of the calling convention, where the printed
+values come from and why the program discloses them.
+
+\section{Submission}
+When finished, go to the terminal on your Linux host that started the lab and type:
+\begin{verbatim}
+    stoplab
+\end{verbatim}
+The system prints a path to the zipped results; provide that file to your
+instructor.
+
+\copyrightnotice
+
+\end{document}

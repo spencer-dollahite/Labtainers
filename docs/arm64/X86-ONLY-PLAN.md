@@ -73,7 +73,7 @@ material the arm64 work reproduces.
 | 2 | bufoverflow, buf64 | \`gcc -m32\`, i386/x86-64 shellcode, x86 stack layout and addresses, setuid-root \`stack\` | stack buffer overflow: shellcode, NOP sled, overwrite the saved return address, defeat/observe ASLR + StackGuard + NX | (b) | \`bufoverflow-arm64\` (one 64-bit lab covers both) | IMPLEMENTED |
 | 3 | formatstring, format64 | \`gcc -m32\`, i386 \`printf\` stack layout, x86 addresses | format-string vulnerability: leak stack/heap with \`%x\`/\`%s\`, write with \`%n\`, role of ASLR | (b) | \`formatstring-arm64\` (one lab covers both) | IMPLEMENTED |
 | 4 | retlibc | \`gcc -m32\`, i386 calling convention (args on the stack) | return-to-libc / code reuse into \`system("/bin/sh")\` on a set-uid-root target | (b) | \`retlib-arm64\` (x0-loading + chainable-call gadgets; \`setuid(0); system("/bin/sh")\` chain; ASLR defeated by an in-program libc-address leak) | IMPLEMENTED |
-| 5 | printf | \`gcc -m32\`; studies the i386 \`printf\` stack frame under gdb | how a variadic function reads its arguments; AArch64 passes them in x0-x7 then on the stack | (b) | \`printf-arm64\` | PLANNED |
+| 5 | printf | \`gcc -m32\`; studies the i386 \`printf\` stack frame under gdb | how a variadic function reads its arguments; AArch64 passes them in x0-x7 then on the stack | (b) | \`printf-arm64\` (gdb study of x0-x7 arg registers + stack spill + va_list) | IMPLEMENTED |
 | 6 | ghidra | the analysed service (cadet01) is an i386 ELF with i686 compat libraries; base \`labtainer.ghidra2\` has no Dockerfile | static reverse engineering of a compiled binary with Ghidra | (c) | Ghidra runs on arm64 (Java); ship an aarch64 ELF sample | PLANNED |
 | 7 | ida, ida2 | IDA Free 7.0 is an x86-64 Linux installer; sample built with \`gcc -m32\` | the lossy nature of compilation; reversing a compiled binary | (c) | radare2/rizin (or Ghidra) on an aarch64 ELF; overlaps ghidra | PLANNED |
 | 8 | metasploit | victim is \`labtainer.metasploitable\` (i386 Ubuntu 8.04 rootfs); \`labtainer.kali\` from a withdrawn image | exploitation workflow: scan, select exploit, get a session | (c) | arm64 attacker (kali/metasploit arm64) + an arm64-buildable vulnerable target | PLANNED |
@@ -236,11 +236,19 @@ user ran exploit.py, which recovered the randomized native library base from the
 address (host ASLR=2, unchanged), and the setuid(0); system("/bin/sh") chain produced
 uid=0(root) gid=1000(ubuntu); the solution hook printed RETLIB_SOLVED.
 
-### printf - route (b), PLANNED as printf-arm64
-Studies, under gdb, how \`printf\` reads its arguments off the i386 stack.  Arch-specific by nature.
-On AArch64 the lesson becomes: the first arguments are in x0-x7 and only later ones spill to the
-stack; the lab has the student inspect the registers and \`va_list\` in gdb and see where each
-printed value came from.  Lower exploit content than the others; good gdb/calling-convention lab.
+### printf - route (b), IMPLEMENTED as printf-arm64
+Studies, under gdb, how \`printf\` reads its arguments.  On x86 (upstream) the arguments are on the
+stack; on AArch64 the first eight integer/pointer arguments are in registers x0-x7 and only the rest
+spill to the stack.  The sibling \`printTest.c\` keeps upstream's \`var1\`/\`var2\`/\`str\` printfs and
+adds a variadic function \`show(tag, count, ...)\` called with ten integers, so the student sees both
+register and stack arguments and can inspect a \`va_list\` (the AArch64 \`__va_list\` struct:
+\`__stack\`, \`__gr_top\`, \`__gr_offs\`).  A \`gdbcmds\` script breaks at \`printf\` and \`show\`, prints
+x0-x7 and the format string at each call, and quits before \`scanf\` (so it needs no input).  The
+user-supplied-format line (\`printf(user_input)\`) is kept as the bridge to \`formatstring-arm64\`:
+on AArch64 the "extra" conversions read x1-x7 then the stack.  Graded as upstream printf is, on the
+student's gdb session output (\`gdb.stdout\` line count); no exploitation, a gdb/calling-convention
+lab.  gdb runs natively in the container (QEMU user-mode has no ptrace, so this lab is validated on
+the native arm64 runner, not under emulation).
 
 ### ghidra - route (c), PLANNED
 Server container runs cadet01, an i386 ELF, which the student reverse-engineers in Ghidra on the
