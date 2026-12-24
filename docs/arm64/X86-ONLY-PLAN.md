@@ -272,7 +272,10 @@ radare2 prints, or decimal).  The AArch64 angle is the \`adrp\`/\`add\`/\`ldr\` 
 global's address and value.  Built \`-no-pie -O0\` so the disassembly is stable.  Graded on a
 boolean: the captured output contains the "EASTER EGG" line, which the program emits only for the
 correct code.  The solution (and steps) recover the code with radare2 and a binutils (\`objdump\`
-\`.data\`) fallback for radare2-version robustness, then trigger the egg.
+\`.data\`) fallback for radare2-version robustness, then trigger the egg.  PROVEN: run 51522038923, PASS graded, goals 1/1 (found_egg), solved
+(REVERSING_SOLVED).  On real arm64 the target is an "ELF 64-bit LSB executable, ARM aarch64"; radare2
+(Ubuntu focal) named the load "obj.secret" and annotated it "[0x411040:4]=0x1e1c885"; the recovered
+code (randomized per student) fed to the program produced "EASTER EGG: access granted".
 
 ### metasploit - route (c), PLANNED
 Attacker is \`labtainer.kali\`; victim is \`labtainer.metasploitable\`, an i386 Ubuntu 8.04 root
