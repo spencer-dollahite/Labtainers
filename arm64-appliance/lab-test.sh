@@ -7,6 +7,8 @@
 #   centos-log       start, systemd state and rsyslog started by it (CentOS 7), stop
 #   wireshark-intro  start, systemd state, tshark step, stop
 #   pubkey           start, systemd state, Firefox process started by the lab, stop
+# The other labs run first, so that "START CHECK" (every lab present starts) is known before
+# telnetlab is worked and graded.  No image may be pulled: the labs must start from the local store.
 # telnetlab is required; each of the others is skipped when its image is not in the local Docker
 # store (the framework would otherwise try to pull it).
 # The student's keystrokes go through a pseudo terminal (script) into an interactive shell in
@@ -34,17 +36,7 @@ have(){ docker image inspect "$1" >/dev/null 2>&1 || docker image inspect "$(awk
 cd $HOME/labtainer/labtainer-student
 mkdir -p $HOME/.local/share/labtainers; [ -f $HOME/.local/share/labtainers/email.txt ] || echo student@arm64.test > $HOME/.local/share/labtainers/email.txt
 
-echo "== telnetlab"
-labtainer telnetlab -q 2>&1 | tail -3
-sysd telnetlab.client.student telnetlab.server.student
-docker exec telnetlab.server.student pgrep xinetd >/dev/null && ok "telnetlab server: xinetd started by systemd" || bad "telnetlab server: xinetd not running"
-( sleep 5; echo 'telnet 172.20.0.3'; sleep 8; echo ubuntu; sleep 4; echo wrongpw; sleep 8; echo ubuntu; sleep 4; echo ubuntu; sleep 8
-  echo 'cat filetoview.txt'; sleep 4; echo exit; sleep 5
-  echo 'ssh -o StrictHostKeyChecking=no ubuntu@172.20.0.3'; sleep 10; echo ubuntu; sleep 8; echo 'cat filetoview.txt'; sleep 4; echo exit; sleep 4; echo exit ) \
-  | script -qfc 'docker exec -it telnetlab.client.student bash -l' /dev/null | tail -30
-stoplab telnetlab 2>&1 | tail -2
-(cd $HOME/labtainer/labtainer-instructor && gradelab telnetlab 2>&1 | tee /tmp/telnetlab-grade.txt | tail -12; docker rm -f telnetlab-igrader >/dev/null 2>&1)
-grep -E '^student' /tmp/telnetlab-grade.txt | grep -q -E 'Y[^Y]+Y[^Y]+Y' && ok "telnetlab graded: three goals met" || bad "telnetlab grading"
+T0=$(date +%s)
 
 if have centos-log.centos-log.student; then
 echo "== centos-log"
@@ -70,5 +62,21 @@ sleep 30
 docker exec pubkey.pubkey.student pgrep -f firefox >/dev/null && ok "pubkey: Firefox running in the container" || bad "pubkey: Firefox not running"
 stoplab pubkey 2>&1 | tail -2
 else echo "== pubkey: image not present, skipped"; fi
+echo "== telnetlab"
+labtainer telnetlab -q 2>&1 | tail -3
+sysd telnetlab.client.student telnetlab.server.student
+docker exec telnetlab.server.student pgrep xinetd >/dev/null && ok "telnetlab server: xinetd started by systemd" || bad "telnetlab server: xinetd not running"
+[ $fail = 0 ] && echo "START CHECK PASSED: each lab present started with a running systemd" || echo "START CHECK FAILED"
+( sleep 5; echo 'telnet 172.20.0.3'; sleep 8; echo ubuntu; sleep 4; echo wrongpw; sleep 8; echo ubuntu; sleep 4; echo ubuntu; sleep 8
+  echo 'cat filetoview.txt'; sleep 4; echo exit; sleep 5
+  echo 'ssh -o StrictHostKeyChecking=no ubuntu@172.20.0.3'; sleep 10; echo ubuntu; sleep 8; echo 'cat filetoview.txt'; sleep 4; echo exit; sleep 4; echo exit ) \
+  | script -qfc 'docker exec -it telnetlab.client.student bash -l' /dev/null | tail -30
+stoplab telnetlab 2>&1 | tail -2
+(cd $HOME/labtainer/labtainer-instructor && gradelab telnetlab 2>&1 | tee /tmp/telnetlab-grade.txt | tail -12; docker rm -f telnetlab-igrader >/dev/null 2>&1)
+grep -E '^student' /tmp/telnetlab-grade.txt | grep -q -E 'Y[^Y]+Y[^Y]+Y' && ok "telnetlab graded: three goals met" || bad "telnetlab grading"
+
+echo "== pulls"
+p=$(docker events --since $T0 --until $(date +%s) --filter event=pull --format '{{.Actor.ID}}' 2>/dev/null)
+[ -z "$p" ] && ok "no image was pulled" || bad "images pulled: $p"
 [ $fail = 0 ] && echo "LAB TEST PASSED" || echo "LAB TEST FAILED"
 exit $fail

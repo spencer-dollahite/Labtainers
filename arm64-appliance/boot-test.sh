@@ -33,7 +33,7 @@ qemu-system-aarch64 -machine virt -cpu $CPU -accel $ACCEL -smp "$CPUS" -m "$MEM_
   -qmp unix:"$T/qmp.sock",server=on,wait=off -display none -serial file:"$T/serial.log" \
   -daemonize -pidfile "$T/qemu.pid"
 echo "VM started, pid $(cat "$T/qemu.pid"), work directory $T"
-T="$T" SCRIPT="$SCRIPT" WAIT_MIN="$WAIT_MIN" KEEP="${KEEP:-0}" python3 - <<'PY'
+T="$T" SCRIPT="$SCRIPT" WAIT_MIN="$WAIT_MIN" KEEP="${KEEP:-0}" PYTHONUNBUFFERED=1 python3 - <<'PY'
 import base64, json, os, socket, sys, time
 T=os.environ['T']; script=os.environ.get('SCRIPT'); wait=int(os.environ['WAIT_MIN'])*60
 def qmp(cmd, **args):
@@ -59,16 +59,22 @@ class GA:
             r=self.call('guest-sync', id=n); return r.get('return')==n
         except Exception:
             self.buf=b''; return False
-    def run(self, argv, data=None, timeout=3600):
+    def run(self, argv, data=None, timeout=3600, follow=None):
         a={'path':argv[0],'arg':argv[1:],'capture-output':True}
         if data is not None: a['input-data']=base64.b64encode(data.encode()).decode()
-        pid=self.call('guest-exec', **a)['return']['pid']; t0=time.time()
+        pid=self.call('guest-exec', **a)['return']['pid']; t0=time.time(); seen=0
         while time.time()-t0<timeout:
+            if follow:   # print what the script has written so far
+                p2=self.call('guest-exec', path='/bin/cat', arg=[follow], **{'capture-output':True})['return']['pid']; time.sleep(3)
+                r2=self.call('guest-exec-status', pid=p2)['return']
+                if r2.get('exited'):
+                    o=base64.b64decode(r2.get('out-data','')).decode(errors='replace')
+                    if len(o)>seen: print(o[seen:], end='', flush=True); seen=len(o)
             r=self.call('guest-exec-status', pid=pid)['return']
             if r['exited']:
                 out=base64.b64decode(r.get('out-data','')).decode(errors='replace')+base64.b64decode(r.get('err-data','')).decode(errors='replace')
                 return r.get('exitcode'), out
-            time.sleep(5)
+            time.sleep(30 if follow else 5)
         return None, 'timeout'
 def shot(name):
     qmp('screendump', filename=T+'/'+name+'.ppm'); print('screendump', T+'/'+name+'.ppm')
@@ -105,8 +111,10 @@ print('cgroup v1 hierarchy (/sys/fs/cgroup is tmpfs): %s (%s)' % ('yes' if v1 el
 ok=desk and v1
 if script:
     body=open(script).read()
-    rc,out=ga.run(['/usr/bin/sudo','-iu','student','env','DISPLAY=:0','bash','-s'], data=body, timeout=7200)
-    print('--- %s (rc=%s)\n%s' % (script, rc, out)); shot('after-script'); ok = ok and rc==0
+    print('--- %s (output as it is written)' % script, flush=True)
+    rc,out=ga.run(['/usr/bin/sudo','-iu','student','env','DISPLAY=:0','bash','-c','bash -s > /tmp/boot-test-script.log 2>&1'], data=body, timeout=10800, follow='/tmp/boot-test-script.log')
+    rc2,out=ga.run(['/bin/cat','/tmp/boot-test-script.log'])
+    print('--- %s (rc=%s), whole output\n%s' % (script, rc, out)); shot('after-script'); ok = ok and rc==0
 if os.environ.get('KEEP')!='1':
     qmp('system_powerdown'); time.sleep(60)
     try: qmp('quit')
