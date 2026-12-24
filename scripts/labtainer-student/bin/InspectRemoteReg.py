@@ -32,6 +32,7 @@ import os
 import sys
 import json
 import subprocess
+import platform
 import VersionInfo
 '''
 Return creation date and user of a given image from the Docker Hub
@@ -158,8 +159,37 @@ def getToken(image):
         return None
 
         
+MANIFEST_TYPES = ('application/vnd.docker.distribution.manifest.v2+json, '
+                  'application/vnd.oci.image.manifest.v1+json')
+
+def hostArch():
+    ''' the architecture name image indexes use for this computer '''
+    m = platform.machine().lower()
+    if m in ('aarch64', 'arm64'):
+        return 'arm64'
+    if m in ('x86_64', 'amd64'):
+        return 'amd64'
+    return m
+
+def pickManifest(manifests):
+    ''' From the entries of an image index (or manifest list), the digest of the image for this
+        computer.  Entries that are not images (build attestations, platform unknown) are skipped. '''
+    arch = hostArch()
+    images = []
+    for m in manifests:
+        p = m.get('platform') or {}
+        if (m.get('annotations') or {}).get('vnd.docker.reference.type') is not None:
+            continue
+        if p.get('os') in (None, 'unknown') or p.get('architecture') in (None, 'unknown'):
+            continue
+        images.append(m)
+    for m in images:
+        if m['platform'].get('os') == 'linux' and m['platform'].get('architecture') == arch:
+            return m.get('digest')
+    return None
+
 def getDigest(token, image, tag):
-    cmd = 'curl --silent --header "Accept: application/vnd.docker.distribution.manifest.v2+json" --header "Authorization: Bearer %s" "https://registry-1.docker.io/v2/%s/manifests/%s"' % (token, image, tag) 
+    cmd = 'curl --silent --header "Accept: %s" --header "Authorization: Bearer %s" "https://registry-1.docker.io/v2/%s/manifests/%s"' % (MANIFEST_TYPES, token, image, tag) 
     ps = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     output = ps.communicate()
     if len(output[0].strip()) > 0:
@@ -174,6 +204,13 @@ def getDigest(token, image, tag):
             exit(1)
         if 'config' in j:
             return j['config']['digest']
+        elif 'manifests' in j and not tag.startswith('sha256:'):
+            ''' An image index (what a current docker build pushes, also for one architecture):
+                read the manifest of the image for this computer. '''
+            child = pickManifest(j['manifests'])
+            if child is None:
+                return None
+            return getDigest(token, image, child)
         else:
             ''' assume not found error? '''
             return None
