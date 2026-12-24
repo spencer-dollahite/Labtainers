@@ -68,18 +68,18 @@ detach(){
 
 stage_payload(){
   log "payload: the Labtainers distribution layout from this repository (commit $(git -C "$REPO" rev-parse --short HEAD))"
-  rm -rf "$PAY/trunk"; mkdir -p "$PAY/trunk/labs"
-  # the same directories distrib/mkdist.sh puts in labtainer.tar
-  git -C "$REPO" archive HEAD README.md config setup_scripts docs tool-src distrib/skip-labs \
-      scripts/labtainer-student scripts/labtainer-instructor labpacks | tar -x -C "$PAY/trunk"
-  for lab in $(git -C "$REPO" ls-files labs | cut -d/ -f2 | uniq); do
-    for d in config instr_config docs bin; do
-      if [ -n "$(git -C "$REPO" ls-files "labs/$lab/$d" | head -1)" ]; then
-        git -C "$REPO" archive HEAD "labs/$lab/$d" | tar -x -C "$PAY/trunk"
-      fi
-    done
-  done
-  git -C "$REPO" rev-parse HEAD > "$PAY/trunk/.arm64-appliance-commit"
+  # A git checkout of the published branch, not the distribution tar: arm64 support is not in a
+  # release, and a checkout lets the VM follow the branch with "git pull".  The paths the
+  # framework uses are the same in both layouts.
+  local url branch
+  url="${APPLIANCE_GIT_URL:-$(git -C "$REPO" remote get-url origin)}"
+  branch="${APPLIANCE_GIT_BRANCH:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD)}"
+  rm -rf "$PAY/trunk"
+  git clone -q --depth 1 --branch "$branch" "$url" "$PAY/trunk"
+  git -C "$PAY/trunk" remote set-branches origin '*'
+  if [ "$(git -C "$PAY/trunk" rev-parse HEAD)" != "$(git -C "$REPO" rev-parse HEAD)" ]; then
+    log "note: $url $branch is at $(git -C "$PAY/trunk" rev-parse --short HEAD), not at this checkout's commit"
+  fi
   cp "$HERE/provision-inner.sh" "$HERE/vbox-guest-additions.sh" "$HERE/README-appliance.txt" "$PAY/"
   echo "$ARM64_REGISTRY" > "$PAY/arm64_registry"
   "$HERE/fetch-guest-additions.sh" "$PAY"

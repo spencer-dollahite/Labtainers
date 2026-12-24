@@ -47,6 +47,10 @@ lines, links and login terminal that `install-labtainer.sh`, `install-docker-ubu
 
 Different, each because the build or arm64 requires it:
 
+* `~/labtainer/trunk` is a shallow git checkout of the branch the build runs from
+  (`APPLIANCE_GIT_URL`, `APPLIANCE_GIT_BRANCH`; default: this checkout's `origin` and branch),
+  not the distribution tar, so the VM follows the branch with `git -C ~/labtainer/trunk pull`.
+  The branch must be pushed before the build.  The paths the framework uses are the same.
 * The install steps are replayed in a chroot instead of running `install-labtainer.sh`, which
   starts Docker, pulls images and reboots.
 * The session is X11 (`WaylandEnable=false`), with automatic login.  The SPICE and VirtualBox

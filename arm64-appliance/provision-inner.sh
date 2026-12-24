@@ -171,6 +171,10 @@ echo 'export PATH=${PATH}:./bin' >> $H/.profile
 mkdir -p $H/.config/autostart
 cp $H/labtainer/trunk/setup_scripts/gnome-terminal.desktop $H/.config/autostart/
 cat >> $H/.bashrc <<'X'
+   if [ "$(systemctl is-active labtainer-seed.service 2>/dev/null)" = activating ]; then
+       echo "The lab images shipped in this VM are still being loaded into Docker (first boot only)."
+       echo "Labs start once this prints \"inactive\":   systemctl is-active labtainer-seed.service"
+   fi
    if [ ! -f $HOME/labtainer/.did_message ]; then
        clear
        cat README

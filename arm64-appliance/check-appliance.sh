@@ -27,6 +27,7 @@ t "gdm X11 session (WaylandEnable=false)"   grep -q '^WaylandEnable=false' $M/et
 t "docker-ce installed"                     test -x $M/usr/bin/dockerd
 t "framework python venv with docker module" sh -c "ls $M/opt/labtainer/venv/lib/python3*/site-packages | grep -q '^docker$'"
 t "Labtainers tree and links"               test -d $T/scripts/labtainer-student/bin -a -L $H/labtainer/labtainer-student -a -L $H/labtainer/labtainer-instructor
+t "trunk is a git checkout with an https remote" sh -c "grep -q 'url = https://' $T/.git/config"
 t "labs present"                            test -f $T/labs/telnetlab/config/start.config
 t "ARM64_REGISTRY set in labtainer.config"  grep -q -E '^[[:space:]]*ARM64_REGISTRY[[:space:]]+[^[:space:]]' $T/config/labtainer.config
 t "capinout.aarch64 is an arm64 executable" sh -c "file $T/scripts/labtainer-student/lab_sys/usr/sbin/capinout.aarch64 | grep -q aarch64"

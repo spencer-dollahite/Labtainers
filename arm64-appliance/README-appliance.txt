@@ -42,6 +42,22 @@ Using it
   install.  Change the password of "student" before attaching the VM to a network that others
   can reach.
 
+Updating the framework
+  ~/labtainer/trunk is a git checkout of the arm64 branch (see "git -C ~/labtainer/trunk
+  remote -v" and "git -C ~/labtainer/trunk log -1").  To take the latest commits:
+
+      git -C ~/labtainer/trunk pull
+
+  To switch to another branch of the same repository:
+
+      cd ~/labtainer/trunk
+      git fetch --depth 1 origin <branch>
+      git checkout <branch>
+
+  The only tracked file the appliance changes is config/labtainer.config (the ARM64_REGISTRY
+  line).  If a pull stops because that file changed upstream too:
+      git stash; git pull; git stash pop
+
   Do NOT run update-labtainer.sh in this appliance: it would replace the arm64-capable
   framework with the current x86-only release.
 
