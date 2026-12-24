@@ -137,14 +137,23 @@ python3 -m venv /opt/labtainer/venv
 /opt/labtainer/venv/bin/python3 -m pip install -q 'requests<2.29.0' 'urllib3<2.0'
 /opt/labtainer/venv/bin/python3 -m pip install -q netaddr parse python-dateutil docker
 
-# ---- Labtainers, laid out as the distribution tar plus install-labtainer.sh leave it
+# ---- Labtainers.  /mnt/labtainer.tar: upstream's release, unpacked in the home directory as on
+#      the stock appliance.  Otherwise /mnt/trunk: a git checkout of the arm64 branch.
+#      Then what install-labtainer.sh and vm-profile-add.sh leave (those scripts start Docker,
+#      pull images, need a desktop session and reboot, so their steps are replayed here).
 rm -rf $H/labtainer; cp /etc/skel/.bashrc /etc/skel/.profile $H/
-mkdir -p $H/labtainer
-cp -a /mnt/trunk $H/labtainer/trunk
+if [ -f /mnt/labtainer.tar ]; then
+    SRC=upstream
+    tar xf /mnt/labtainer.tar -C $H
+else
+    SRC=branch
+    mkdir -p $H/labtainer
+    cp -a /mnt/trunk $H/labtainer/trunk
+    cp $H/labtainer/trunk/setup_scripts/install-labtainer.sh $H/labtainer/
+    ln -sfn trunk/setup_scripts/update-labtainer.sh $H/labtainer/update-labtainer.sh
+    ln -sfn trunk/setup_scripts/update-designer.sh $H/labtainer/update-designer.sh
+fi
 mkdir -p $H/labtainer/trunk/logs $H/labtainer_xfer
-cp $H/labtainer/trunk/setup_scripts/install-labtainer.sh $H/labtainer/
-ln -sfn trunk/setup_scripts/update-labtainer.sh $H/labtainer/update-labtainer.sh
-ln -sfn trunk/setup_scripts/update-designer.sh $H/labtainer/update-designer.sh
 ln -sfn trunk/scripts/labtainer-student $H/labtainer/labtainer-student
 ln -sfn trunk/scripts/labtainer-instructor $H/labtainer/labtainer-instructor
 ln -sf $H/labtainer/trunk/setup_scripts/update-labtainer.sh $H/labtainer/trunk/scripts/labtainer-student/bin/update-labtainer.sh
@@ -164,12 +173,45 @@ cat >> $H/.bashrc <<'X'
     alias cdlab="cd $LABTAINER_DIR/scripts/labtainer-student/"
 source $LABTAINER_DIR/setup_scripts/lab-completion.bash
 X
-# the login terminal and README of the stock VM, as setup_scripts/vm-profile-add.sh, except that
-# no update is scheduled: update-labtainer.sh would replace this tree with the amd64 release
+# the login terminal, README and desktop links of the stock VM, as setup_scripts/vm-profile-add.sh
 echo 'rm -f $HOME/labtainer/.did_message' >> $H/.profile
 echo 'export PATH=${PATH}:./bin' >> $H/.profile
-mkdir -p $H/.config/autostart
+mkdir -p $H/.config/autostart $H/Desktop
 cp $H/labtainer/trunk/setup_scripts/gnome-terminal.desktop $H/.config/autostart/
+ln -sfn $H/labtainer/trunk/docs/student/labtainer-student.pdf $H/Desktop/labtainer-student.pdf
+ln -sfn $H/labtainer_xfer $H/Desktop/labtainer_xfer
+# its gsettings (no idle blanking, no screen lock, quiet network applet) as system defaults:
+# gsettings needs a session
+mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
+printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+cat > /etc/dconf/db/local.d/00-labtainer <<'X'
+[org/gnome/desktop/session]
+idle-delay=uint32 0
+[org/gnome/desktop/screensaver]
+lock-enabled=false
+[org/gnome/settings-daemon/plugins/power]
+power-button-action='suspend'
+[org/gnome/nm-applet]
+disable-disconnected-notifications=true
+disable-connected-notifications=true
+X
+dconf update
+if [ $SRC = upstream ]; then
+# upstream's update at the first login, as on the stock appliance
+touch $H/labtainer/.doupdate
+cat >> $H/.bashrc <<'X'
+   if [ -f /home/student/labtainer/.doupdate ]; then
+       rm -f $HOME/labtainer/.doupdate
+       $HOME/labtainer/update-labtainer.sh
+   fi
+   if [ ! -f $HOME/labtainer/.did_message ]; then
+       clear
+       cat README
+       touch $HOME/labtainer/.did_message
+   fi
+X
+else
+# no update is scheduled: update-labtainer.sh would replace the checkout with the amd64 release
 cat >> $H/.bashrc <<'X'
    if [ "$(systemctl is-active labtainer-seed.service 2>/dev/null)" = activating ]; then
        echo "The lab images shipped in this VM are still being loaded into Docker (first boot only)."
@@ -188,10 +230,14 @@ grep -q "ARM64_REGISTRY $REG" $H/labtainer/trunk/config/labtainer.config
 # capinout for this architecture (capinout.aarch64)
 (cd $H/labtainer/trunk/tool-src/capinout && sh ./mkit.sh)
 test -x $H/labtainer/trunk/scripts/labtainer-student/lab_sys/usr/sbin/capinout.aarch64
+fi
 install -m 0644 /mnt/README-appliance.txt $H/README-appliance.txt
 chown -R $U:$U $H
 
-# ---- first boot: load any pre-staged arm64 images into Docker, then retire
+# ---- first boot: load any pre-staged arm64 images into Docker, then retire (branch builds)
+rm -f /etc/systemd/system/labtainer-seed.service /etc/systemd/system/multi-user.target.wants/labtainer-seed.service /usr/local/sbin/labtainer-seed.sh
+rm -rf /var/lib/labtainer-seed
+if [ $SRC = branch ]; then
 cat > /usr/local/sbin/labtainer-seed.sh <<'X'
 #!/bin/bash
 set -u
@@ -218,6 +264,7 @@ ExecStart=/usr/local/sbin/labtainer-seed.sh
 WantedBy=multi-user.target
 X
 systemctl enable labtainer-seed.service
+fi
 
 # ---- VirtualBox Guest Additions (shared clipboard and display resize in the OVA)
 bash /mnt/vbox-guest-additions.sh

@@ -27,13 +27,25 @@ t "gdm X11 session (WaylandEnable=false)"   grep -q '^WaylandEnable=false' $M/et
 t "docker-ce installed"                     test -x $M/usr/bin/dockerd
 t "framework python venv with docker module" sh -c "ls $M/opt/labtainer/venv/lib/python3*/site-packages | grep -q '^docker$'"
 t "Labtainers tree and links"               test -d $T/scripts/labtainer-student/bin -a -L $H/labtainer/labtainer-student -a -L $H/labtainer/labtainer-instructor
-t "trunk is a git checkout with an https remote" sh -c "grep -q 'url = https://' $T/.git/config"
 t "labs present"                            test -f $T/labs/telnetlab/config/start.config
+if [ -d $T/.git ]; then
+echo "  note  Labtainers: git checkout of $(sudo git -C $T rev-parse --abbrev-ref HEAD 2>/dev/null) at $(sudo git -C $T rev-parse --short HEAD 2>/dev/null)"
+t "trunk is a git checkout with an https remote" sh -c "grep -q 'url = https://' $T/.git/config"
 t "ARM64_REGISTRY set in labtainer.config"  grep -q -E '^[[:space:]]*ARM64_REGISTRY[[:space:]]+[^[:space:]]' $T/config/labtainer.config
 t "capinout.aarch64 is an arm64 executable" sh -c "file $T/scripts/labtainer-student/lab_sys/usr/sbin/capinout.aarch64 | grep -q aarch64"
+t "no scheduled update (.doupdate absent)"  test ! -e $H/labtainer/.doupdate
+else
+echo "  note  Labtainers: upstream release tar"
+t "upstream tree: no .git, no docs/arm64, no arm64-appliance" test ! -e $T/.git -a ! -e $T/docs/arm64 -a ! -e $T/arm64-appliance
+t "upstream tree: no ARM64_REGISTRY setting" sh -c "! grep -q -E '^[[:space:]]*ARM64_REGISTRY' $T/config/labtainer.config"
+t "upstream tree: no capinout.aarch64"      sh -c "! ls $T/scripts/labtainer-student/lab_sys/usr/sbin/capinout.aarch64"
+t "no image seed and no seed service"       sh -c "! sudo ls $M/var/lib/labtainer-seed && ! sudo ls $M/etc/systemd/system/labtainer-seed.service && ! sudo ls $M/usr/local/sbin/labtainer-seed.sh"
+t "update scheduled for the first login (.doupdate, as the stock VM)" test -e $H/labtainer/.doupdate
+fi
+t "idle blanking and screen lock off (dconf system defaults)" test -f $M/etc/dconf/db/local
+t "/boot waits for its device (x-systemd.device-timeout)" grep -q 'x-systemd.device-timeout' $M/etc/fstab
 t "LABTAINER_DIR in .bashrc"                grep -q 'LABTAINER_DIR=/home/student/labtainer/trunk' $H/.bashrc
 t "login terminal autostart"                test -f $H/.config/autostart/gnome-terminal.desktop
-t "no scheduled update (.doupdate absent)"  test ! -e $H/labtainer/.doupdate
 t "cgroup v1 kernel parameter in grub.cfg"  sudo grep -q 'systemd.unified_cgroup_hierarchy=0' $M/boot/grub/grub.cfg
 t "spice-vdagent (UTM clipboard, resize)"   test -x $M/usr/bin/spice-vdagent
 t "qemu-guest-agent"                        test -x $M/usr/sbin/qemu-ga

@@ -30,6 +30,10 @@ WORK="${WORK:-$HOME/labtainer-arm64-appliance}"; OUT="${OUT:-$WORK/out}"
 NAME="${NAME:-labtainer-arm64}"
 DISK_GB="${DISK_GB:-60}"; MEM_MB="${MEM_MB:-8192}"; CPUS="${CPUS:-4}"
 SEED_DIR="${SEED_DIR:-$WORK/seed}"
+# what is installed as ~/labtainer: "upstream" (the release tar, as the stock appliance) or
+# "branch" (a git checkout of this repository's branch, with arm64 support)
+LABTAINER_SOURCE="${LABTAINER_SOURCE:-upstream}"
+LABTAINER_TAR_URL="${LABTAINER_TAR_URL:-https://github.com/mfthomps/Labtainers/releases/latest/download/labtainer.tar}"
 ARM64_REGISTRY="${ARM64_REGISTRY:-ssdollahite}"
 NBD="${NBD:-/dev/nbd2}"
 IMG_URL="${IMG_URL:-https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-arm64.img}"
@@ -68,17 +72,23 @@ detach(){
 
 stage_payload(){
   log "payload: the Labtainers distribution layout from this repository (commit $(git -C "$REPO" rev-parse --short HEAD))"
+  rm -rf "$PAY/trunk" "$PAY/labtainer.tar"
+  if [ "$LABTAINER_SOURCE" = upstream ]; then
+    # upstream's release tar, the file the stock appliance is installed from
+    curl -fsSL --retry 5 -o "$PAY/labtainer.tar" "$LABTAINER_TAR_URL"
+    log "upstream release tar: sha256 $(sha256sum "$PAY/labtainer.tar" | cut -d' ' -f1)"
+  else
   # A git checkout of the published branch, not the distribution tar: arm64 support is not in a
   # release, and a checkout lets the VM follow the branch with "git pull".  The paths the
   # framework uses are the same in both layouts.
   local url branch
   url="${APPLIANCE_GIT_URL:-$(git -C "$REPO" remote get-url origin)}"
   branch="${APPLIANCE_GIT_BRANCH:-$(git -C "$REPO" rev-parse --abbrev-ref HEAD)}"
-  rm -rf "$PAY/trunk"
   git clone -q --depth 1 --branch "$branch" "$url" "$PAY/trunk"
   git -C "$PAY/trunk" remote set-branches origin '*'
   if [ "$(git -C "$PAY/trunk" rev-parse HEAD)" != "$(git -C "$REPO" rev-parse HEAD)" ]; then
     log "note: $url $branch is at $(git -C "$PAY/trunk" rev-parse --short HEAD), not at this checkout's commit"
+  fi
   fi
   cp "$HERE/provision-inner.sh" "$HERE/vbox-guest-additions.sh" "$HERE/README-appliance.txt" "$PAY/"
   echo "$ARM64_REGISTRY" > "$PAY/arm64_registry"
@@ -118,7 +128,9 @@ stage_provision(){
 
 stage_finalize(){
   attach; trap detach EXIT
-  if ls "$SEED_DIR"/*.tar >/dev/null 2>&1; then
+  if [ "$LABTAINER_SOURCE" = upstream ]; then
+    log "upstream install: no images are staged"
+  elif ls "$SEED_DIR"/*.tar >/dev/null 2>&1; then
     sudo mkdir -p "$MNT/var/lib/labtainer-seed"
     for t in "$SEED_DIR"/*.tar; do log "seed image $(basename "$t")"; sudo cp "$t" "$MNT/var/lib/labtainer-seed/"; done
   else
