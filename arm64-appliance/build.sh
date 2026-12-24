@@ -5,6 +5,7 @@
 #
 #   ./build.sh all            payload, provision, finalize, check, package
 #   ./build.sh <stage>        one of: payload provision finalize check package
+#   RESUME=1 ./build.sh provision   carry on with the existing disk after a failed provision
 #
 # Runs on an arm64 Linux host, or on an x86_64 host with qemu-user-static registered in
 # binfmt_misc (the chroot then runs under emulation and the provision stage takes hours).
@@ -90,6 +91,9 @@ stage_payload(){
 }
 
 stage_provision(){
+  if [ "${RESUME:-0}" = 1 ] && [ -f "$DISK" ]; then
+  log "provision: resume on the existing disk"
+  else
   log "provision: prepare the disk (${DISK_GB}G)"
   qemu-img convert -O qcow2 "$VM/noble-server-cloudimg-arm64.img" "$DISK"
   qemu-img resize -q "$DISK" "${DISK_GB}G"
@@ -99,9 +103,10 @@ stage_provision(){
   sudo e2fsck -fp "${NBD}p1" >/dev/null || true
   sudo resize2fs "${NBD}p1"
   sudo qemu-nbd -d "$NBD" >/dev/null; sleep 1
+  fi
   attach; trap detach EXIT
   # name resolution inside the chroot: the image's resolv.conf is a symlink to the resolved stub
-  sudo mv "$MNT/etc/resolv.conf" "$MNT/etc/resolv.conf.image"
+  sudo test -e "$MNT/etc/resolv.conf.image" -o -L "$MNT/etc/resolv.conf.image" || sudo mv "$MNT/etc/resolv.conf" "$MNT/etc/resolv.conf.image"
   sudo cp -L /etc/resolv.conf "$MNT/etc/resolv.conf"
   log "provision: install inside the arm64 chroot"
   sudo chroot "$MNT" /bin/bash /mnt/provision-inner.sh

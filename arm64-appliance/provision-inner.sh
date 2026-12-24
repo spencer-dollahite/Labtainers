@@ -19,6 +19,8 @@ for h in 50command-not-found 99update-notifier 50appstream; do
     [ -f /etc/apt/apt.conf.d/$h ] && mv /etc/apt/apt.conf.d/$h /root/apt-hooks.build/
 done
 
+# a resumed build (RESUME=1 ./build.sh provision) skips the system part once it is complete
+if [ ! -f /root/.provision-system ]; then
 apt-get update -q
 apt-get -y -q install ca-certificates curl gnupg
 
@@ -122,6 +124,8 @@ if ! grep -q 'systemd.unified_cgroup_hierarchy=0' /boot/grub/grub.cfg; then
     sed -i -E '/^[[:space:]]*linux[[:space:]]/ s/$/ systemd.unified_cgroup_hierarchy=0/' /boot/grub/grub.cfg
 fi
 grep -q 'systemd.unified_cgroup_hierarchy=0' /boot/grub/grub.cfg
+touch /root/.provision-system
+fi
 
 # ---- the python environment of the framework scripts, as install-docker-ubuntu.sh
 mkdir -p /opt/labtainer/venv
@@ -130,6 +134,7 @@ python3 -m venv /opt/labtainer/venv
 /opt/labtainer/venv/bin/python3 -m pip install -q netaddr parse python-dateutil docker
 
 # ---- Labtainers, laid out as the distribution tar plus install-labtainer.sh leave it
+rm -rf $H/labtainer; cp /etc/skel/.bashrc /etc/skel/.profile $H/
 mkdir -p $H/labtainer
 cp -a /mnt/trunk $H/labtainer/trunk
 mkdir -p $H/labtainer/trunk/logs $H/labtainer_xfer
@@ -211,6 +216,7 @@ bash /mnt/vbox-guest-additions.sh
 
 # ---- each clone of the appliance mints its own machine id at first boot
 : > /etc/machine-id
+rm -f /root/.provision-system
 ln -sfn /etc/machine-id /var/lib/dbus/machine-id
 
 mv /root/apt-hooks.build/* /etc/apt/apt.conf.d/ 2>/dev/null || true; rmdir /root/apt-hooks.build
