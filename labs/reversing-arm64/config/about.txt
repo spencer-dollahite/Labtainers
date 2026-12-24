@@ -1,0 +1,4 @@
+Software reverse-engineering lab for the 64-bit ARM (AArch64) architecture.
+The student uses radare2 to statically analyze a compiled AArch64 program,
+recover a hidden access code from its machine code and data, and use it to
+trigger the program's "easter egg".

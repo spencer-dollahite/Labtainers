@@ -74,8 +74,8 @@ material the arm64 work reproduces.
 | 3 | formatstring, format64 | \`gcc -m32\`, i386 \`printf\` stack layout, x86 addresses | format-string vulnerability: leak stack/heap with \`%x\`/\`%s\`, write with \`%n\`, role of ASLR | (b) | \`formatstring-arm64\` (one lab covers both) | IMPLEMENTED |
 | 4 | retlibc | \`gcc -m32\`, i386 calling convention (args on the stack) | return-to-libc / code reuse into \`system("/bin/sh")\` on a set-uid-root target | (b) | \`retlib-arm64\` (x0-loading + chainable-call gadgets; \`setuid(0); system("/bin/sh")\` chain; ASLR defeated by an in-program libc-address leak) | IMPLEMENTED |
 | 5 | printf | \`gcc -m32\`; studies the i386 \`printf\` stack frame under gdb | how a variadic function reads its arguments; AArch64 passes them in x0-x7 then on the stack | (b) | \`printf-arm64\` (gdb study of x0-x7 arg registers + stack spill + va_list) | IMPLEMENTED |
-| 6 | ghidra | the analysed service (cadet01) is an i386 ELF with i686 compat libraries; base \`labtainer.ghidra2\` has no Dockerfile | static reverse engineering of a compiled binary with Ghidra | (c) | Ghidra runs on arm64 (Java); ship an aarch64 ELF sample | PLANNED |
-| 7 | ida, ida2 | IDA Free 7.0 is an x86-64 Linux installer; sample built with \`gcc -m32\` | the lossy nature of compilation; reversing a compiled binary | (c) | radare2/rizin (or Ghidra) on an aarch64 ELF; overlaps ghidra | PLANNED |
+| 6 | ghidra | the analysed service (cadet01) is an i386 ELF with i686 compat libraries; base \`labtainer.ghidra2\` has no Dockerfile | static reverse engineering of a compiled binary | (c) | \`reversing-arm64\` (radare2 static RE of an aarch64 ELF: recover a hidden access code, trigger the easter egg) | IMPLEMENTED |
+| 7 | ida, ida2 | IDA Free 7.0 is an x86-64 Linux installer; sample built with \`gcc -m32\` | the lossy nature of compilation; reversing a compiled binary | (c) | covered by \`reversing-arm64\` (same radare2 RE objective; one lab serves ghidra + ida + ida2) | IMPLEMENTED |
 | 8 | metasploit | victim is \`labtainer.metasploitable\` (i386 Ubuntu 8.04 rootfs); \`labtainer.kali\` from a withdrawn image | exploitation workflow: scan, select exploit, get a session | (c) | arm64 attacker (kali/metasploit arm64) + an arm64-buildable vulnerable target | PLANNED |
 | 9 | kali-test | victim is a 32-bit x86 system image; kali base withdrawn | basic attacker-tooling smoke on Kali | (c) | as metasploit; a thin arm64 attacker check | PLANNED |
 | 10 | grassmarlin, plc-traffic | GrassMarlin ships only as an amd64 .deb with x86-64 native libraries; plc-traffic also carries prebuilt x86-64 OpenPLC objects | ICS/SCADA passive network discovery; view PLC (Modbus) traffic | (c) | an arm64 passive viewer (tshark/Zeek Modbus) over the same PLC traffic | PLANNED |
@@ -253,19 +253,26 @@ the native arm64 runner, not under emulation).  PROVEN: run 51520157671, PASS gr
 "my dog has fleas" at the second, and x2-x7 = 101-106 at show() entry.  (The initial run graded 0/1
 because upstream's value_sum/LINE_COUNT is not a boolean pass; switched to a boolean goal.)
 
-### ghidra - route (c), PLANNED
-Server container runs cadet01, an i386 ELF, which the student reverse-engineers in Ghidra on the
-analysis container.  Ghidra itself is Java and runs on arm64; the blockers are the i386 sample and
-the \`labtainer.ghidra2\` base (no Dockerfile).  Route: a Ghidra base built for arm64 (OpenJDK +
-the Ghidra release, which is arch-independent) and an aarch64 ELF sample compiled in the image.
-The teaching (decompile, find a comparison, recover a key) is preserved; only the sample's
-architecture changes, which is itself instructive.
+### ghidra / ida / ida2 - route (c), IMPLEMENTED as reversing-arm64
+One new lab, \`reversing-arm64\`, serves all three upstream reverse-engineering labs (ghidra, ida,
+ida2); their shared objective is reversing a compiled binary to recover a hidden value.  The tool
+is \`radare2\` rather than Ghidra or IDA: it runs entirely at the command line (no X11, no GUI
+automation for the native proof), is apt-installable on arm64, and is the pragmatic choice the
+directive allowed ("Ghidra or rizin").  The upstream ghidra lab's blockers (the i386 \`cadet01\`
+sample, the \`labtainer.ghidra2\` CentOS base with no Dockerfile, the x86-64-only IDA installer, the
+\`-m32\` sample) are all moot here: a single-container lab on \`labtainer.base2\` compiles its own
+aarch64 target at fixlocal.
 
-### ida / ida2 - route (c), PLANNED
-IDA Free 7.0 is an x86-64 Linux installer and cannot run on arm64, and the sample is \`-m32\`.  The
-objective (compilation is lossy; reversing a compiled binary) is tool-agnostic.  Route: substitute
-radare2/rizin (or Ghidra, overlapping the ghidra lab) on an aarch64 ELF sample.  Lower priority
-because it overlaps ghidra.
+The target \`cadet\` guards an "easter egg" behind a numeric access code stored as an initialized
+global (\`int secret\`), not a string literal, so \`strings\` does not reveal it; the code is
+randomized per student by parameterization.  The student analyzes the binary with radare2
+(\`aaa\`, \`afl\`, \`pdf @ main\` to find the comparison against \`obj.secret\`, then \`pv4 @ obj.secret\`
+to read the value), and feeds the recovered code to the program (\`scanf("%i")\` accepts the hex
+radare2 prints, or decimal).  The AArch64 angle is the \`adrp\`/\`add\`/\`ldr\` sequence that loads the
+global's address and value.  Built \`-no-pie -O0\` so the disassembly is stable.  Graded on a
+boolean: the captured output contains the "EASTER EGG" line, which the program emits only for the
+correct code.  The solution (and steps) recover the code with radare2 and a binutils (\`objdump\`
+\`.data\`) fallback for radare2-version robustness, then trigger the egg.
 
 ### metasploit - route (c), PLANNED
 Attacker is \`labtainer.kali\`; victim is \`labtainer.metasploitable\`, an i386 Ubuntu 8.04 root

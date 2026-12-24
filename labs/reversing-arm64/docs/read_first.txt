@@ -1,0 +1,3 @@
+Software Reverse Engineering Lab (AArch64)
+
+See the lab manual (reversing-arm64.pdf) for the full description.

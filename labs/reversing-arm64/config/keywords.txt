@@ -1,0 +1,5 @@
+reverse engineering
+radare2
+AArch64
+static analysis
+disassembly

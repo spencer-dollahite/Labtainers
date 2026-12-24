@@ -1,0 +1,113 @@
+\input{header}
+\begin{document}
+
+\begin{center}
+{\LARGE Software Reverse Engineering (AArch64)}
+\vspace{0.1in}\\
+\end{center}
+
+\section{Overview}
+This lab introduces static software reverse engineering on the 64-bit ARM
+(AArch64) architecture using {\tt radare2}, an open-source reverse-engineering
+framework.  You are given a compiled program, {\tt cadet}, that guards an
+``easter egg'': it reveals a message only when it receives the correct numeric
+access code.  The access code is not printed anywhere and is not stored as a
+string, so reading the program's text with a tool such as {\tt strings} will not
+reveal it.  You will analyze the machine code and data of {\tt cadet} to recover
+the access code and trigger the easter egg.
+
+\subsection{Background}
+The student is expected to have some background in C and in reading assembly
+language.  A companion lab, {\tt printf-arm64}, introduces the AArch64 calling
+convention and register use and is useful preparation.  This lab is the AArch64
+counterpart of the Labtainers Ghidra and IDA reverse-engineering labs; it uses
+{\tt radare2} so that the work can be done entirely at the command line.
+
+\section{Lab Environment}
+This lab runs in the Labtainers framework.  From your {\tt labtainer-student}
+directory start the lab with:
+\begin{verbatim}
+    labtainer reversing-arm64
+\end{verbatim}
+\noindent A link to this lab manual will be displayed.  The lab contains a single
+computer named {\tt cadet} with one terminal.  The target program {\tt cadet} is
+in your home directory, already compiled for AArch64.
+
+\section{Lab Tasks}
+
+\subsection{Task 1: Survey the target}
+Confirm the architecture of the binary and convince yourself that the access code
+is not simply sitting in the file as readable text:
+\begin{verbatim}
+    file cadet
+    strings cadet | less
+\end{verbatim}
+\noindent {\tt file} reports an {\tt ELF 64-bit LSB ... ARM aarch64} executable.
+Searching the {\tt strings} output for the access code finds nothing: the code is
+a numeric value held in the program's data, not a printable string.  Running the
+program with a guess shows the two possible outcomes:
+\begin{verbatim}
+    echo 1234 | ./cadet
+\end{verbatim}
+
+\subsection{Task 2: Disassemble {\tt main} with radare2}
+Open the binary in {\tt radare2} and let it analyze:
+\begin{verbatim}
+    r2 cadet
+\end{verbatim}
+\noindent At the {\tt radare2} prompt, analyze all functions, then list them and
+disassemble {\tt main}:
+\begin{verbatim}
+    [0x...]> aaa
+    [0x...]> afl
+    [0x...]> pdf @ main
+\end{verbatim}
+\noindent In the disassembly of {\tt main}, find the comparison that decides
+between ``access granted'' and ``Access denied''.  The user's input is
+compared against a value that {\tt main} loads from a named data object.  On
+AArch64 the program computes the address of that object with an {\tt adrp}/{\tt add}
+pair and then loads the 4-byte value with {\tt ldr}; {\tt radare2} labels the
+object (for example {\tt obj.secret}) and annotates the load with the value it
+finds there.
+
+\subsection{Task 3: Recover the access code and trigger the easter egg}
+Read the value of the data object directly.  Still at the {\tt radare2} prompt:
+\begin{verbatim}
+    [0x...]> pv4 @ obj.secret
+    [0x...]> pxw 4 @ obj.secret
+\end{verbatim}
+\noindent {\tt pv4} prints the 4-byte value stored at the object and {\tt pxw}
+shows the same bytes as a hex word.  This value is the access code.  It is shown
+in hexadecimal; you may supply it to the program either in hexadecimal (with a
+{\tt 0x} prefix) or in decimal.  Leave {\tt radare2} with {\tt q}, then feed the
+recovered code to the program:
+\begin{verbatim}
+    [0x...]> q
+    echo 0xVALUE | ./cadet
+\end{verbatim}
+\noindent When the code is correct the program prints:
+\begin{verbatim}
+    EASTER EGG: access granted
+\end{verbatim}
+
+\mybox{
+{\bf Submission.}  The lab records the program's output.  Trigger the easter egg
+as described above; grading confirms that the program printed its
+``EASTER EGG'' line in response to the access code you recovered by reverse
+engineering.  Each student's binary holds a different access code, so the code
+must be recovered from the binary rather than copied.
+}
+
+\section{Notes on the AArch64 data access}
+Because the target is built as a non-position-independent executable
+({\tt -no-pie}), its own code and data live at fixed addresses, which keeps the
+disassembly stable and easy to follow.  The access code is an initialized global
+variable; the compiler places it in the {\tt .data} section.  You can also read
+it outside {\tt radare2} with the binutils tools, for example by locating the
+symbol with {\tt objdump -t cadet} and dumping the section with
+{\tt objdump -s -j .data cadet}; remember that the four bytes are stored
+little-endian.
+
+\copyrightnotice{}
+
+\end{document}
