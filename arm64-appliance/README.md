@@ -3,8 +3,17 @@
 Scripts that build an arm64 Ubuntu 24.04 desktop VM mirroring the stock Labtainers appliance
 (default GNOME desktop, user `student`, Labtainers under `~/labtainer`, the labtainer-student
 terminal at login), packaged for Apple Silicon as a UTM bundle and a VirtualBox OVA, each with a
-`.sha256`.  The framework installed is this repository at the commit the build runs from, since
-arm64 support is not in a release (see `docs/arm64/README.md`).
+`.sha256`.
+
+What is installed as `~/labtainer` is chosen with `LABTAINER_SOURCE`:
+
+* `upstream` (default): upstream's release tar (`LABTAINER_TAR_URL`, default the latest release
+  of mfthomps/Labtainers), unpacked in the home directory as on the stock appliance, with the
+  first-login update scheduled.  No file of this branch is in the VM, no image is staged, and
+  labs are not expected to run until arm64 support is in a release.  `README-appliance.txt`
+  (copied into the VM) gives the commands that replace the tree with a checkout of the branch.
+* `branch`: a shallow git checkout of the branch the build runs from, with `ARM64_REGISTRY`
+  set and capinout built for arm64 (see `docs/arm64/README.md`).
 
 ## Build
 
@@ -25,6 +34,7 @@ intermediate `labtainer-arm64.qcow2`.
 | `build-utm.py`, `build-ova.sh` | packaging |
 | `seed-images.sh` | `docker save` of locally built arm64 lab, base and grader images for first-boot loading |
 | `check-appliance.sh` | static checks of the built disk |
+| `upstream-test.sh` | run in the VM by `boot-test.sh`: the checks for an upstream install (tree and revision, cgroup v1, Docker, `labtainer` on the PATH) |
 | `boot-test.sh`, `lab-test.sh` | boot the result under QEMU; require the GNOME desktop and the cgroup v1 hierarchy; `lab-test.sh` then starts telnetlab, wireshark-intro and pubkey in the VM and requires a running systemd in their containers |
 
 ## VM settings
@@ -40,6 +50,9 @@ intermediate `labtainer-arm64.qcow2`.
 
 ## How it mirrors the stock appliance, and where it differs
 
+The points marked (branch) apply to `LABTAINER_SOURCE=branch` only.
+
+
 Same: Ubuntu desktop with GNOME and gdm3; user `student` / `password123` in the `sudo` and
 `docker` groups; Docker CE from Docker's apt repository; `/opt/labtainer/venv`; the `.bashrc`
 lines, links and login terminal that `install-labtainer.sh`, `install-docker-ubuntu.sh` and
@@ -47,7 +60,7 @@ lines, links and login terminal that `install-labtainer.sh`, `install-docker-ubu
 
 Different, each because the build or arm64 requires it:
 
-* `~/labtainer/trunk` is a shallow git checkout of the branch the build runs from
+* (branch) `~/labtainer/trunk` is a shallow git checkout of the branch the build runs from
   (`APPLIANCE_GIT_URL`, `APPLIANCE_GIT_BRANCH`; default: this checkout's `origin` and branch),
   not the distribution tar, so the VM follows the branch with `git -C ~/labtainer/trunk pull`.
   The branch must be pushed before the build.  The paths the framework uses are the same.
@@ -56,9 +69,9 @@ Different, each because the build or arm64 requires it:
 * The session is X11 (`WaylandEnable=false`), with automatic login.  The SPICE and VirtualBox
   clipboard agents work on Xorg.
 * Firefox is Mozilla's apt package; the Ubuntu package installs a snap, which a chroot cannot do.
-* No update is scheduled at first login and `update-labtainer.sh` must not be run: it installs
+* (branch) No update is scheduled at first login and `update-labtainer.sh` must not be run: it installs
   the amd64 release over the arm64-capable tree.
-* `ARM64_REGISTRY` is set (default `ssdollahite`, the namespace chosen for the arm64 images;
+* (branch) `ARM64_REGISTRY` is set (default `ssdollahite`, the namespace chosen for the arm64 images;
   none is published there yet).  Images staged with `seed-images.sh` are loaded from
   `/var/lib/labtainer-seed` at first boot; they must carry that registry name
   (`docker tag <image> <registry>/<name>`).
