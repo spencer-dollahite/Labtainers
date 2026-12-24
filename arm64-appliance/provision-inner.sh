@@ -11,11 +11,11 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 NEEDRESTART_MODE=a
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d
 U=student
 H=/home/$U
-# the command-not-found index and the update-notifier message are rebuilt after every
-# "apt-get update", which takes about an hour each under emulation; set their apt hooks aside
-# for the build
+# the command-not-found index, the update-notifier message and the AppStream cache are rebuilt
+# after every "apt-get update", which takes up to an hour each under emulation; set their apt
+# hooks aside for the build
 mkdir -p /root/apt-hooks.build
-for h in 50command-not-found 99update-notifier; do
+for h in 50command-not-found 99update-notifier 50appstream; do
     [ -f /etc/apt/apt.conf.d/$h ] && mv /etc/apt/apt.conf.d/$h /root/apt-hooks.build/
 done
 
