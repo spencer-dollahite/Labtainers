@@ -32,9 +32,15 @@ Using it
   ~/labtainer/trunk/docs/arm64/LAB-STATUS.md.  A lab without arm64 images stops with a
   message that says so.
 
-  Lab images for arm64 are not yet published in a public registry.  The images shipped inside
-  this appliance are loaded into Docker at the first boot (allow a few minutes before the first
-  lab start); "docker images" lists them.
+  Lab images for arm64 are not yet published in a public registry, so "labtainer <labname>"
+  has nothing to fetch until they are.  An appliance built with pre-staged images loads them
+  into Docker at the first boot (allow a few minutes before the first lab start); "docker
+  images" lists what is present.  Without them, build a lab's images in the VM with
+  rebuild.py after building the base images (docs/arm64/README.md).
+
+  An OpenSSH server is installed and running, as install-docker-ubuntu.sh sets up on a stock
+  install.  Change the password of "student" before attaching the VM to a network that others
+  can reach.
 
   Do NOT run update-labtainer.sh in this appliance: it would replace the arm64-capable
   framework with the current x86-only release.

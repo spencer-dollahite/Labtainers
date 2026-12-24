@@ -59,3 +59,19 @@ Different, each because the build or arm64 requires it:
   `/var/lib/labtainer-seed` at first boot; they must carry that registry name
   (`docker tag <image> <registry>/<name>`).
 * `dns-add.py` and `pull-all.sh` are not run.
+
+SSH: `openssh-server` is installed and enabled, because `install-docker-ubuntu.sh` installs it
+on a stock install; nothing else about it is configured.
+
+## Building on a shared or emulated host
+
+* `RESUME=1 arm64-appliance/build.sh provision` carries on with the existing disk after a failed
+  provision: the system part (packages, user, desktop, kernel parameter) is skipped once it has
+  completed, and the Labtainers part is redone from the start.
+* On an x86_64 host the chroot depends on the `qemu-aarch64` entry in `binfmt_misc`.  A
+  privileged container that runs systemd (a Labtainers lab, for one) replaces the host's
+  `binfmt_misc` entries when it starts, and the chroot then fails with `Exec format error`.
+  `sudo systemctl restart systemd-binfmt` restores the entry; resume the build afterwards.
+* Under emulation the apt hooks that rebuild the command-not-found index, the update-notifier
+  message and the AppStream cache take up to an hour per `apt-get update`; the build sets them
+  aside and puts them back at the end.
