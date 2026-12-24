@@ -71,7 +71,7 @@ material the arm64 work reproduces.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | strace | the-client's base \`labtainer.ghidra2\` has no Dockerfile (CentOS chain, Ghidra only for an optional step); the shipped x86-64 \`observer\` is rebuilt from \`ob.c\` per-arch at fixlocal, so it is not actually a blocker | dynamic analysis: read a program's syscalls with strace to find a UDP port, confirm with a probe | (a) | same \`strace\` lab, rebased to \`network2\` | IMPLEMENTED |
 | 2 | bufoverflow, buf64 | \`gcc -m32\`, i386/x86-64 shellcode, x86 stack layout and addresses, setuid-root \`stack\` | stack buffer overflow: shellcode, NOP sled, overwrite the saved return address, defeat/observe ASLR + StackGuard + NX | (b) | \`bufoverflow-arm64\` (one 64-bit lab covers both) | IMPLEMENTED |
-| 3 | formatstring, format64 | \`gcc -m32\`, i386 \`printf\` stack layout, x86 addresses | format-string vulnerability: leak stack/heap with \`%x\`/\`%s\`, write with \`%n\`, role of ASLR | (b) | \`formatstring-arm64\` (one lab covers both) | PLANNED |
+| 3 | formatstring, format64 | \`gcc -m32\`, i386 \`printf\` stack layout, x86 addresses | format-string vulnerability: leak stack/heap with \`%x\`/\`%s\`, write with \`%n\`, role of ASLR | (b) | \`formatstring-arm64\` (one lab covers both) | IMPLEMENTED |
 | 4 | retlibc | \`gcc -m32\`, i386 calling convention (args on the stack) | return-to-libc / code reuse past a non-executable stack | (b) | \`retlibc-arm64\` (register-set gadget to load x0) | PLANNED |
 | 5 | printf | \`gcc -m32\`; studies the i386 \`printf\` stack frame under gdb | how a variadic function reads its arguments; AArch64 passes them in x0-x7 then on the stack | (b) | \`printf-arm64\` | PLANNED |
 | 6 | ghidra | the analysed service (cadet01) is an i386 ELF with i686 compat libraries; base \`labtainer.ghidra2\` has no Dockerfile | static reverse engineering of a compiled binary with Ghidra | (c) | Ghidra runs on arm64 (Java); ship an aarch64 ELF sample | PLANNED |
@@ -104,27 +104,78 @@ the optional Extra to use radare2 for the same static-analysis point.  The shipp
 \`observer\` is removed (fixlocal rebuilds it).  Removed from \`config/x86-only-labs.txt\`.
 
 ### bufoverflow (+ buf64) - route (b), IMPLEMENTED as bufoverflow-arm64
-The SEED stack-overflow lab: a setuid-root \`stack\` reads a \`badfile\` into a fixed buffer via
+The SEED stack-overflow lab: a set-uid-root \`stack\` reads a \`badfile\` into a fixed buffer via
 \`strcpy\`; the student crafts the file so the overwritten return address lands in a NOP sled
 leading to \`execve("/bin/sh")\` shellcode, with ASLR disabled (then observes brute force with ASLR
-on), \`-fno-stack-protector\` and \`-z execstack\`.  \`buf64\` is the same lab with a 64-bit program and
-x86-64 shellcode.  x86 dependence is total (i386/x86-64 machine code).  On AArch64 there is one
-64-bit lab: \`bufoverflow-arm64\` ships AArch64 \`execve\` shellcode (syscall 221 via x8/\`svc\`), the
-non-leaf \`bof\` whose saved x30 is overwritten, and a manual that walks the AArch64 frame honestly.
-It covers the material of both bufoverflow and buf64.  Native-only to prove (setuid + real ASLR);
-see the testing notes.
+on), \`-fno-stack-protector\` and \`-z execstack\`.  Because \`stack\` is set-uid root, the injected
+shell runs as root: the objective is **privilege escalation by injected code**.  \`buf64\` is the
+same lab with a 64-bit program and x86-64 shellcode.
+
+The implemented \`bufoverflow-arm64\` teaches **control-flow hijack by code reuse (ret2win)**, not
+injected shellcode: a length-based overflow overwrites the saved \`x30\` that the non-leaf \`bof\`
+restores, redirecting the return into \`reveal()\` -- a function present in the binary but never
+called in normal flow -- which reads and prints a protected secret.  The program is built non-PIE
+so \`reveal()\`'s address is fixed (ASLR-independent), no executable stack is needed, and the
+exploit changes no host setting.  Grading (\`code_exec\`, \`stack_protect\`) proves 2/2 natively
+through gradelab (grader2, run 51488053508).  It covers the control-flow-hijack and
+stack-protector material of both bufoverflow and buf64.
+
+\paragraph{Deviation from upstream (for the owner to accept).}
+
+* **What upstream teaches:** inject machine code onto the stack and run it; because \`stack\` is
+  set-uid root, the payload is a root shell.  Two ideas: (i) shellcode injection into a writable,
+  executable stack, and (ii) privilege escalation via the set-uid target.
+* **What the arm64 sibling teaches:** control-flow hijack without injected code -- overwrite the
+  saved return address and redirect into existing code (ret2win / code reuse).  It keeps the
+  overflow, the saved-return-address overwrite, \`-fno-stack-protector\` vs the stack protector, and
+  the ASLR discussion.  It does **not** teach shellcode injection or the set-uid root shell; the
+  privilege objective moves to \`retlib-arm64\` (return-to-libc into \`system("/bin/sh")\`).
+* **Why injection was dropped (evidence, run 51483565005):** on AArch64 the stack can be made
+  writable and executable -- with \`-z execstack\` the program headers show \`GNU_STACK=RWE\` and
+  \`/proc/self/maps\` shows the stack \`rwxp\` -- and the lab container applies no seccomp/AppArmor/NX
+  confinement (Seccomp 0, AppArmor unconfined, NoNewPrivs 0, kernel 6.8).  So injection does not
+  fail on an NX policy.  It fails because the AArch64 data and instruction caches are not coherent:
+  code written as data (as an overflow writes it) is not guaranteed to be fetched as instructions
+  until the line is cleaned to the point of unification and the I-cache line invalidated
+  (\`dc cvau; ic ivau\`, i.e. \`__builtin___clear_cache\`).  In the experiment a stub copied to a stack
+  buffer and called, a stub reached by a return-address overwrite, and a stub in an
+  \`mmap(PROT_READ|WRITE|EXEC)\` page each **ran with \`__builtin___clear_cache\` and each took SIGILL
+  without it**.  An unassisted buffer overflow performs no such flush, so injected stack shellcode
+  cannot be relied on to execute.  On x86 the caches are coherent, which is why upstream's
+  inject-and-run works there.
+* **What teaching injection on AArch64 would require:** a vulnerable program that itself flushes
+  the instruction cache over the attacker's bytes after copying them -- a JIT-style
+  "copy bytes -> \`__builtin___clear_cache(buf, buf+n)\` -> call buf" routine.  This is exactly how
+  real AArch64 injection targets behave (JIT engines, which legitimately write then execute code),
+  so an injection lab on AArch64 is honest only against such a target, not against an ordinary
+  \`strcpy\` victim.
+* **Recommendation:** keep \`bufoverflow-arm64\` as ret2win (the honest lesson for an ordinary
+  overflow on AArch64), and consider a SEPARATE optional advanced task built around a JIT-style
+  flush-then-execute victim to teach injection where it genuinely applies.  Not implemented here:
+  it is a distinct program and manual, and would be added only once it is small and proven natively
+  (per the standing rule).  Deferred for the owner's decision.
+
+Native-only to prove (real ASLR, interactive capture); see the testing notes.
 
 ### buf64 - folded into bufoverflow-arm64
 AArch64 is 64-bit, so the distinct "64-bit version" the x86 lab needs does not exist as a separate
 case; \`bufoverflow-arm64\` is the 64-bit lab.  No separate \`buf64-arm64\`.
 
-### formatstring (+ format64) - route (b), PLANNED as formatstring-arm64
+### formatstring (+ format64) - route (b), IMPLEMENTED as formatstring-arm64
 \`vul_prog\` calls \`printf(user_input)\` with no format; a heap secret is leaked with \`%x\`/\`%s\` and
 can be modified with \`%n\`.  x86 dependence is the i386 stack layout the format specifiers walk
 and the printed addresses.  On AArch64 the first several variadic arguments arrive in registers
 (x0-x7 / the AArch64 \`va_list\`), so the "Nth %x reaches the value" count and the \`%n\` target
 differ and are rewritten; the vulnerability and defenses (ASLR, FORTIFY) are the same.  One lab
 covers formatstring and format64.
+
+The implemented lab keeps upstream's grading verbatim.  ASLR is controlled per process
+(`setarch $(uname -m) -R ./vul_prog`) and, for the ASLR-on attack, through a single-run helper
+`attack.py` that reads the address the program prints and attacks in the same run, so the leak
+and the `%n` write land with ASLR left on and no host setting is touched.  gradelab proves 4/5
+goals natively (`crash`, `modify_value`, `modify_specific`, `leaked_secret`; run 51507341786).
+The fifth, `leaked_no_scanf`, gates on the host-wide ASLR being off (read through `precheck`);
+because this lab changes no host setting it is left not-automated, and the manual says so.
 
 ### format64 - folded into formatstring-arm64
 As buf64: no separate 64-bit case on AArch64.
